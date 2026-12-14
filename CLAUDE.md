@@ -14,6 +14,13 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Vitest para pruebas unitarias (`src/**/*.test.ts`).
 - Supabase (Postgres, Auth con TOTP y RLS) a partir del paso 2. Despliegue en Netlify (plan gratuito).
 
+## Acceso (paso 3)
+
+- `src/proxy.ts` (antes "middleware") protege todo: sin sesión → `/ingresar`; sin verificación en dos pasos → `/verificar` o `/configurar-2fa`; más de 30 min sin actividad (cookie `ultima_actividad`) → cierra sesión.
+- Grupos de rutas: `src/app/(app)` con menú y control de inactividad; `src/app/(acceso)` sin menú.
+- Supabase: `crearClienteServidor()` en servidor (dentro de `<Suspense>`), `crearClienteNavegador()` en componentes cliente. En el servidor usar `getClaims()`, nunca `getSession()`.
+- La segunda barrera son las reglas RLS: solo el usuario en `privado.entrenador` con `aal2` ve datos.
+
 ## Reglas
 
 - Interfaz y textos en español. Moneda COP en enteros (`src/lib/moneda.ts`).
