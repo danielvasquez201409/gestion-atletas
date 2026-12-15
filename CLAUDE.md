@@ -35,6 +35,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Interfaz y textos en español. Moneda COP en enteros (`src/lib/moneda.ts`).
 - Fechas de calendario como texto `AAAA-MM-DD` en hora de Colombia (`src/lib/fechas.ts`). Nunca usar `new Date()` directamente para decidir "hoy".
 - La lógica de cobros y semanas va en funciones puras con pruebas, separada de las pantallas.
+  - Semanas: `src/lib/semanas.ts`. Cobros: `src/lib/cobros.ts` (fechas de cobro, generación de ciclos, tarifas, reparto de pagos, estados, pausas y resúmenes).
+  - Los ciclos solo se generan con tarifa vigente en su fecha: los cobros arrancan con la primera tarifa del atleta.
+  - Reactivar un atleta inactivo debe fijar una nueva fecha_base_cobro (como Reanudar), para no generar ciclos de los meses en que estuvo inactivo.
 - Diseñar primero para el celular: barra inferior en móvil y barra lateral desde `md`.
 - Nunca subir secretos: `.env.local` está ignorado y `.env.example` va sin valores.
 
