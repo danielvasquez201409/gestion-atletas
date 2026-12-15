@@ -21,6 +21,15 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Supabase: `crearClienteServidor()` en servidor (dentro de `<Suspense>`), `crearClienteNavegador()` en componentes cliente. En el servidor usar `getClaims()`, nunca `getSession()`.
 - La segunda barrera son las reglas RLS: solo el usuario en `privado.entrenador` ve datos. Sin verificación en dos pasos (decisión del entrenador, 15 dic 2026).
 
+## Datos y formularios (paso 4)
+
+- Tipos de la base en `src/lib/supabase/tipos-bd.ts` (generado: `npm.cmd run tipos:bd` tras cada migración).
+- Lecturas en `src/lib/datos/` (server-only); acciones en un archivo `acciones.ts` con "use server". Cada acción empieza con `clienteConSesion()` (una acción se puede llamar con un POST directo).
+- Validación con zod en `src/lib/validacion/`, con pruebas. Los formularios usan `useActionState` y devuelven `EstadoFormulario` (errores por campo y valores escritos).
+- Tras guardar: `refresh()` de `next/cache` o `redirect()`.
+- Opciones (disciplina, nivel, sexo, estados) en `src/lib/opciones.ts`; medidas y umbrales con unidades y rangos en `src/lib/medidas.ts` (ritmos se guardan en segundos).
+- Lo que lee la ruta (`usePathname`, params) va dentro de `<Suspense>`.
+
 ## Reglas
 
 - Interfaz y textos en español. Moneda COP en enteros (`src/lib/moneda.ts`).

@@ -88,6 +88,14 @@ export function domingoDeLaSemana(fecha: FechaISO): FechaISO {
   return sumarDias(lunesDeLaSemana(fecha), 6);
 }
 
+/** Edad cumplida en años a la fecha `hoy`. */
+export function calcularEdad(fechaNacimiento: FechaISO, hoy: FechaISO): number {
+  const n = partesFecha(fechaNacimiento);
+  const h = partesFecha(hoy);
+  const yaCumplio = h.mes > n.mes || (h.mes === n.mes && h.dia >= n.dia);
+  return h.anio - n.anio - (yaCumplio ? 0 : 1);
+}
+
 const formatoLargo = new Intl.DateTimeFormat("es-CO", {
   timeZone: "UTC",
   day: "numeric",

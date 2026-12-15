@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { BotonSalir } from "@/components/boton-salir";
 import { ControlInactividad } from "@/components/control-inactividad";
 import { NavegacionInferior, NavegacionLateral } from "@/components/navegacion";
@@ -10,7 +11,10 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
       <div className="mx-auto flex min-h-screen max-w-6xl">
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-6 border-r px-4 py-6 md:flex">
           <p className="px-3 text-sm font-semibold">Gestión de atletas</p>
-          <NavegacionLateral />
+          {/* La navegación lee la ruta actual: en rutas dinámicas debe ir en Suspense (Cache Components). */}
+          <Suspense>
+            <NavegacionLateral />
+          </Suspense>
           <div className="mt-auto">
             <BotonSalir />
           </div>
@@ -23,7 +27,9 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
           <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">{children}</main>
         </div>
       </div>
-      <NavegacionInferior />
+      <Suspense>
+        <NavegacionInferior />
+      </Suspense>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calcularEdad,
   diasDelMes,
   diferenciaEnDias,
   domingoDeLaSemana,
@@ -57,6 +58,14 @@ describe("aritmética de fechas", () => {
   it("calcula días de diferencia", () => {
     expect(diferenciaEnDias("2026-12-01", "2026-12-14")).toBe(13);
     expect(diferenciaEnDias("2026-12-14", "2026-12-01")).toBe(-13);
+  });
+});
+
+describe("calcularEdad", () => {
+  it("cuenta años cumplidos", () => {
+    expect(calcularEdad("1990-12-14", "2026-12-14")).toBe(36);
+    expect(calcularEdad("1990-12-15", "2026-12-14")).toBe(35);
+    expect(calcularEdad("2000-02-29", "2027-02-28")).toBe(26);
   });
 });
 
