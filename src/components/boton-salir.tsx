@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { crearClienteNavegador } from "@/lib/supabase/navegador";
 import { COOKIE_ACTIVIDAD, RUTA_INGRESAR } from "@/lib/sesion";
 
@@ -14,13 +15,13 @@ export async function cerrarSesion(motivo?: string) {
   window.location.replace(motivo ? `${RUTA_INGRESAR}?motivo=${motivo}` : RUTA_INGRESAR);
 }
 
-export function BotonSalir({ compacto = false }: { compacto?: boolean }) {
+export function BotonSalir({ compacto = false, className }: { compacto?: boolean; className?: string }) {
   const [saliendo, setSaliendo] = useState(false);
   return (
     <Button
       variant="ghost"
       size={compacto ? "sm" : "default"}
-      className={compacto ? "" : "w-full justify-start gap-3 text-muted-foreground"}
+      className={cn(!compacto && "w-full justify-start gap-3 text-muted-foreground", className)}
       disabled={saliendo}
       onClick={() => {
         setSaliendo(true);
