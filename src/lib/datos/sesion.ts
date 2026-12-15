@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { RUTA_INGRESAR } from "@/lib/sesion";
@@ -9,6 +10,9 @@ import { RUTA_INGRESAR } from "@/lib/sesion";
  * así que no basta con proxy.ts. (Las reglas RLS son la última barrera.)
  */
 export async function clienteConSesion() {
+  // getClaims() lee la hora actual (vencimiento de la sesión). Con la precarga parcial,
+  // las cookies pueden estar disponibles al prerenderizar: io() deja lo que sigue para la solicitud real.
+  await io();
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect(RUTA_INGRESAR);
