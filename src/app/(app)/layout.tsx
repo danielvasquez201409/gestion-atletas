@@ -4,6 +4,8 @@ import { ControlInactividad } from "@/components/control-inactividad";
 import { Logo } from "@/components/logo";
 import { NavegacionInferior, NavegacionLateral } from "@/components/navegacion";
 import { PrepararApp } from "@/components/preparar-app";
+import { HAY_SELLO_NETLIFY } from "@/lib/sello-netlify";
+import { cn } from "@/lib/utils";
 
 /** Diseño de las secciones de la app: solo se llega aquí con sesión iniciada (proxy.ts). */
 export default function LayoutApp({ children }: LayoutProps<"/">) {
@@ -31,7 +33,15 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
             <BotonSalir className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
           </div>
         </aside>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">{children}</main>
+        <main
+          className={cn(
+            "mx-auto w-full max-w-5xl flex-1 px-4 pt-6 md:px-8 md:pb-8",
+            // Espacio para que la barra inferior del celular (y el sello de Netlify) no tape el final.
+            HAY_SELLO_NETLIFY ? "pb-40" : "pb-24",
+          )}
+        >
+          {children}
+        </main>
       </div>
       <Suspense>
         <NavegacionInferior />

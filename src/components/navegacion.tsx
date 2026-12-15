@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Flag, House, Users, Wallet, type LucideIcon } from "lucide-react";
+import { HAY_SELLO_NETLIFY } from "@/lib/sello-netlify";
 import { cn } from "@/lib/utils";
 
 type Seccion = { href: string; etiqueta: string; icono: LucideIcon };
@@ -53,7 +54,12 @@ export function NavegacionInferior() {
   return (
     <nav
       aria-label="Secciones"
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 backdrop-blur md:hidden",
+        HAY_SELLO_NETLIFY
+          ? "pb-[calc(env(safe-area-inset-bottom)+4rem)]"
+          : "pb-[env(safe-area-inset-bottom)]",
+      )}
     >
       <ul className="grid grid-cols-5">
         {SECCIONES.map(({ href, etiqueta, icono: Icono }) => {

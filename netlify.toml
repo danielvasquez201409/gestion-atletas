@@ -8,3 +8,6 @@
 [build.environment]
   NODE_VERSION = "24"
   NEXT_TELEMETRY_DISABLED = "1"
+  # El sello "Powered by Netlify" del plan gratuito tapa la barra inferior en el celular:
+  # con esto la barra deja espacio debajo para el sello (src/lib/sello-netlify.ts).
+  NEXT_PUBLIC_SELLO_NETLIFY = "1"
