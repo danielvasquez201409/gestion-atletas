@@ -1,0 +1,10 @@
+# Publicación en Netlify. Netlify detecta Next.js e instala su adaptador solo.
+# Las variables NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# se ponen en Netlify (Site configuration > Environment variables), no aquí.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
