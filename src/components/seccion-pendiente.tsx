@@ -6,13 +6,14 @@ export function SeccionPendiente({
   paso,
   descripcion,
 }: {
-  titulo: string;
+  /** Sin título cuando la página ya lo muestra en otro lugar. */
+  titulo?: string;
   paso: number;
   descripcion: string;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+      {titulo && <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>}
       <Card>
         <CardHeader>
           <CardTitle>En construcción</CardTitle>
