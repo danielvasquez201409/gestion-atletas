@@ -47,3 +47,10 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - `npm.cmd test`: pruebas
 - `npm.cmd run lint`: revisión de estilo
 - `npm.cmd run build`: compilación de producción
+
+## Respaldos (paso 10)
+
+- Viven en el repositorio privado `gestion-atletas-respaldos` (carpeta hermana `../gestion-atletas-respaldos`), no en este.
+- Tarea diaria de GitHub Actions: `pg_dump` de `public` y `privado`, cifrado AES-256, restauración de prueba en un Postgres 17 vacío y comparación de filas; las copias van a la rama `copias` (últimas 30).
+- Tras una migración que agregue extensiones o dependa de algo de Supabase fuera de `public`/`privado`, revisar `scripts/imitacion-supabase.sql` de ese repositorio, o la prueba diaria fallará.
+- Restaurar: `RESTAURAR.md` de ese repositorio.
