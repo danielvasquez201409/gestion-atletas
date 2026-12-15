@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { Portada } from "@/components/portada";
 import { SeccionPendiente } from "@/components/seccion-pendiente";
 import { formatearFechaLarga, hoyEnColombia } from "@/lib/fechas";
 
@@ -11,12 +12,14 @@ async function FechaDeHoy() {
 
 export default function Inicio() {
   return (
-    <div className="flex flex-col gap-2">
-      <p className="min-h-5 text-sm text-muted-foreground">
-        <Suspense fallback={null}>
-          <FechaDeHoy />
-        </Suspense>
-      </p>
+    <div className="flex flex-col gap-6">
+      <Portada>
+        <p className="min-h-5">
+          <Suspense fallback={null}>
+            <FechaDeHoy />
+          </Suspense>
+        </p>
+      </Portada>
       <SeccionPendiente
         titulo="Inicio"
         paso={9}
