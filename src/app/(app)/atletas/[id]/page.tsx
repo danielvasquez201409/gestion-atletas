@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InsigniaEstado } from "@/components/atletas/insignia-estado";
+import { ZonasEntrenamiento } from "@/components/atletas/zonas-entrenamiento";
 import {
   BotonAccion,
   FormularioLesion,
@@ -85,6 +86,7 @@ async function Contenido({
       <DatosPersonales ficha={ficha} hoy={hoy} />
       <SeccionPagos atletaId={atleta.id} fechaBaseCobro={atleta.fecha_base_cobro} cobros={cobros} hoy={hoy} />
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
+      <ZonasEntrenamiento id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
       <Carreras id={atleta.id} carreras={ficha.carreras} />
       <HistorialSemanal semanas={ficha.semanas} hoy={hoy} />

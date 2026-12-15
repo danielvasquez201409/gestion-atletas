@@ -13,6 +13,7 @@ import {
   validarCon,
   validarMedida,
   validarMedidasIniciales,
+  validarTestCssFormulario,
 } from "@/lib/validacion/atleta";
 import { valoresDe, type EstadoFormulario } from "@/lib/validacion/formulario";
 import { ESTADOS_LESION } from "@/lib/opciones";
@@ -126,6 +127,24 @@ export async function registrarMedida(
   exigirId(atletaId);
   const valores = valoresDe(formData);
   const r = validarMedida(valores);
+  if (!r.ok) return { errores: r.errores, valores };
+
+  const supabase = await clienteConSesion();
+  const { error } = await supabase.from("medida_atleta").insert({ ...r.datos, atleta_id: atletaId });
+  if (error) return { error: ERROR_GUARDAR, valores };
+  refresh();
+  return { ok: true };
+}
+
+/** Test de velocidad crítica de nado: calcula la CSS y la guarda como ritmo umbral de natación. */
+export async function registrarTestCss(
+  atletaId: string,
+  _previo: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  exigirId(atletaId);
+  const valores = valoresDe(formData);
+  const r = validarTestCssFormulario(valores);
   if (!r.ok) return { errores: r.errores, valores };
 
   const supabase = await clienteConSesion();

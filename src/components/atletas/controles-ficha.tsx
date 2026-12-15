@@ -87,6 +87,42 @@ function useFormulario(accion: AccionFormulario) {
   return { estado, enviar, enviando, e, v, clave: JSON.stringify(estado) };
 }
 
+/** Test de velocidad crítica de nado: 400 m y 200 m; guarda la CSS como ritmo umbral de natación. */
+export function FormularioTestCss({ accion, hoy }: { accion: AccionFormulario; hoy: string }) {
+  const { estado, enviar, enviando, e, v, clave } = useFormulario(accion);
+  return (
+    <form action={enviar} key={clave} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start" noValidate>
+      <Campo etiqueta="Tiempo 400 m" htmlFor="css-400" error={e("tiempo_400")} ayuda="Como 6:40">
+        <Input
+          id="css-400"
+          name="tiempo_400"
+          inputMode="numeric"
+          defaultValue={v("tiempo_400")}
+          aria-invalid={e("tiempo_400") ? true : undefined}
+        />
+      </Campo>
+      <Campo etiqueta="Tiempo 200 m" htmlFor="css-200" error={e("tiempo_200")} ayuda="Como 3:10">
+        <Input
+          id="css-200"
+          name="tiempo_200"
+          inputMode="numeric"
+          defaultValue={v("tiempo_200")}
+          aria-invalid={e("tiempo_200") ? true : undefined}
+        />
+      </Campo>
+      <Campo etiqueta="Fecha del test" htmlFor="css-fecha" error={e("fecha")}>
+        <Input id="css-fecha" name="fecha" type="date" defaultValue={v("fecha", hoy)} />
+      </Campo>
+      <Button type="submit" disabled={enviando} className="h-9 sm:mt-[22px]">
+        {enviando ? "Calculando…" : "Calcular y guardar"}
+      </Button>
+      <div className="sm:col-span-4">
+        <ErrorFormulario mensaje={estado.error} />
+      </div>
+    </form>
+  );
+}
+
 /** Registrar un valor nuevo de peso, estatura o umbral (queda en el historial). */
 export function FormularioMedida({ accion, hoy }: { accion: AccionFormulario; hoy: string }) {
   const { estado, enviar, enviando, e, v, clave } = useFormulario(accion);
