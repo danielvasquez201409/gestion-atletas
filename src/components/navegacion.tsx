@@ -34,8 +34,8 @@ export function NavegacionLateral() {
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               activa
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/30"
+                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
             <Icono className="size-4" aria-hidden />
@@ -65,7 +65,7 @@ export function NavegacionInferior() {
                 aria-current={activa ? "page" : undefined}
                 className={cn(
                   "flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium",
-                  activa ? "text-primary" : "text-muted-foreground",
+                  activa ? "text-primary font-semibold" : "text-muted-foreground",
                 )}
               >
                 <Icono className="size-5" aria-hidden />
