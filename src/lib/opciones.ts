@@ -36,3 +36,42 @@ export function etiquetaDe<T extends { valor: string; etiqueta: string }>(
 ): string {
   return lista.find((o) => o.valor === valor)?.etiqueta ?? "";
 }
+
+/** Tipo de carrera: las mismas disciplinas de la ficha. */
+export const TIPOS_CARRERA = DISCIPLINAS;
+
+/** Sugerencias para la distancia (se puede escribir cualquier otra). */
+export const DISTANCIAS_SUGERIDAS = [
+  "Súper sprint",
+  "Sprint",
+  "Olímpico",
+  "70.3",
+  "Ironman",
+  "5K",
+  "10K",
+  "21K",
+  "42K",
+] as const;
+
+export const ESTADOS_CARRERA = [
+  { valor: "planeada", etiqueta: "Planeada" },
+  { valor: "completada", etiqueta: "Completada" },
+] as const;
+
+/** Segmentos con tiempo propio (restricción en carrera_segmento.segmento). */
+export const SEGMENTOS = [
+  { valor: "natacion", etiqueta: "Natación" },
+  { valor: "t1", etiqueta: "T1" },
+  { valor: "bici", etiqueta: "Bici" },
+  { valor: "t2", etiqueta: "T2" },
+  { valor: "carrera", etiqueta: "Carrera a pie" },
+] as const;
+
+export type Segmento = (typeof SEGMENTOS)[number]["valor"];
+
+/** Segmentos que se piden según el tipo de carrera. Los demás tipos no llevan segmentos. */
+export const SEGMENTOS_POR_TIPO: Partial<Record<string, readonly Segmento[]>> = {
+  Triatlón: ["natacion", "t1", "bici", "t2", "carrera"],
+  Duatlón: ["t1", "bici", "t2", "carrera"],
+  Acuatlón: ["natacion", "t1", "carrera"],
+};

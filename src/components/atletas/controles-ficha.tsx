@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,14 +16,18 @@ type AccionFormulario = (previo: EstadoFormulario, formData: FormData) => Promis
 export function BotonAccion({
   accion,
   confirmar,
+  irA,
   children,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "onClick" | "action"> & {
   accion: () => Promise<void>;
   /** Pregunta de confirmación antes de ejecutar. */
   confirmar?: string;
+  /** Página a la que ir cuando la acción termina bien (por ejemplo, tras borrar). */
+  irA?: string;
 }) {
   const [pendiente, iniciar] = useTransition();
+  const router = useRouter();
   return (
     <Button
       {...props}
@@ -32,6 +37,7 @@ export function BotonAccion({
         iniciar(async () => {
           try {
             await accion();
+            if (irA) router.push(irA);
           } catch {
             window.alert("No se pudo completar la acción. Revisa tu conexión e inténtalo de nuevo.");
           }

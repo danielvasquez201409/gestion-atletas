@@ -42,7 +42,7 @@ export async function obtenerFicha(id: string) {
   if (!esIdValido(id)) return null;
   const supabase = await clienteConSesion();
 
-  const [atleta, medidas, objetivos, lesiones] = await Promise.all([
+  const [atleta, medidas, objetivos, lesiones, carreras] = await Promise.all([
     supabase.from("atleta").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("medida_atleta")
@@ -57,9 +57,15 @@ export async function obtenerFicha(id: string) {
       .order("principal", { ascending: false })
       .order("fecha_objetivo", { ascending: true, nullsFirst: false }),
     supabase.from("lesion").select("*").eq("atleta_id", id).order("fecha", { ascending: false, nullsFirst: false }),
+    // Histórico de carreras en orden cronológico.
+    supabase
+      .from("carrera")
+      .select("id, nombre, fecha, tipo, distancia, estado, resultado, posicion_categoria, posicion_general")
+      .eq("atleta_id", id)
+      .order("fecha", { ascending: true }),
   ]);
 
-  const error = atleta.error ?? medidas.error ?? objetivos.error ?? lesiones.error;
+  const error = atleta.error ?? medidas.error ?? objetivos.error ?? lesiones.error ?? carreras.error;
   if (error) throw new Error(`No se pudo cargar la ficha: ${error.message}`);
   if (!atleta.data) return null;
 
@@ -68,6 +74,7 @@ export async function obtenerFicha(id: string) {
     medidas: (medidas.data ?? []) as Medida[],
     objetivos: objetivos.data ?? [],
     lesiones: lesiones.data ?? [],
+    carreras: carreras.data ?? [],
   };
 }
 

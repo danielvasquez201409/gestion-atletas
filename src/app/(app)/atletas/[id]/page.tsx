@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { InsigniaCarrera } from "@/components/carreras/insignia-carrera";
+import { desdeIntervalo, formatearTiempo } from "@/lib/tiempos";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,6 +73,7 @@ async function Contenido({
       <DatosPersonales ficha={ficha} hoy={hoy} />
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
+      <Carreras id={atleta.id} carreras={ficha.carreras} />
       <Lesiones id={atleta.id} lesiones={ficha.lesiones} />
       {atleta.notas && (
         <Card>
@@ -335,6 +338,57 @@ function Lesiones({ id, lesiones }: { id: string; lesiones: Ficha["lesiones"] })
             <FormularioLesion accion={crearLesion.bind(null, id)} />
           </div>
         </details>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Carreras({ id, carreras }: { id: string; carreras: Ficha["carreras"] }) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Carreras</CardTitle>
+          <CardDescription>En orden cronológico.</CardDescription>
+        </div>
+        <Link href={`/carreras/nueva?atleta=${id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1")}>
+          <Plus aria-hidden />
+          Agregar
+        </Link>
+      </CardHeader>
+      <CardContent>
+        {carreras.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sin carreras registradas.</p>
+        ) : (
+          <ol className="flex flex-col divide-y">
+            {carreras.map((c) => {
+              const resultado = desdeIntervalo(c.resultado);
+              const posiciones = [
+                c.posicion_categoria && `${c.posicion_categoria}.º categoría`,
+                c.posicion_general && `${c.posicion_general}.º general`,
+              ].filter(Boolean);
+              return (
+                <li key={c.id}>
+                  <Link href={`/carreras/${c.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/50">
+                    <span className="w-20 shrink-0 text-xs text-muted-foreground">{formatearFechaCorta(c.fecha)}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{c.nombre}</p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {[c.tipo, c.distancia, ...posiciones].filter(Boolean).join(" · ") || "Sin detalles"}
+                      </p>
+                    </div>
+                    {resultado !== null ? (
+                      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">{formatearTiempo(resultado)}</span>
+                    ) : (
+                      <InsigniaCarrera estado={c.estado} />
+                    )}
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </CardContent>
     </Card>
   );
