@@ -2,7 +2,7 @@ import { BotonSalir } from "@/components/boton-salir";
 import { ControlInactividad } from "@/components/control-inactividad";
 import { NavegacionInferior, NavegacionLateral } from "@/components/navegacion";
 
-/** Diseño de las secciones de la app: solo se llega aquí con sesión y verificación en dos pasos (proxy.ts). */
+/** Diseño de las secciones de la app: solo se llega aquí con sesión iniciada (proxy.ts). */
 export default function LayoutApp({ children }: LayoutProps<"/">) {
   return (
     <>

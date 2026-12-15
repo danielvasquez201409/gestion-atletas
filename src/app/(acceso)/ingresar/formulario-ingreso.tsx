@@ -31,8 +31,7 @@ export function FormularioIngreso() {
       return;
     }
     registrarActividadEnNavegador();
-    // Navegación completa a propósito: proxy.ts reevalúa la sesión con las cookies nuevas
-    // y decide si toca verificar el código o configurar la app de autenticación.
+    // Navegación completa a propósito: proxy.ts reevalúa la sesión con las cookies nuevas.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
@@ -41,7 +40,7 @@ export function FormularioIngreso() {
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">Ingresar</CardTitle>
-        <CardDescription>Con tu correo y contraseña. Después te pediremos el código de tu app de autenticación.</CardDescription>
+        <CardDescription>Con tu correo y contraseña.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={ingresar} className="flex flex-col gap-4">

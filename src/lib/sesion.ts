@@ -7,10 +7,8 @@ export const MS_INACTIVIDAD = MINUTOS_INACTIVIDAD * 60 * 1000;
 /** Cookie con la marca de tiempo (ms) de la última actividad en la app. */
 export const COOKIE_ACTIVIDAD = "ultima_actividad";
 
-/** Rutas del flujo de acceso (sin menú). */
+/** Pantalla de ingreso (sin menú). */
 export const RUTA_INGRESAR = "/ingresar";
-export const RUTA_VERIFICAR = "/verificar";
-export const RUTA_CONFIGURAR_2FA = "/configurar-2fa";
 
 /** ¿Se superó el tiempo de inactividad? Sin marca registrada se considera activa. */
 export function sesionVencidaPorInactividad(ultimaActividad: number | null, ahora: number): boolean {

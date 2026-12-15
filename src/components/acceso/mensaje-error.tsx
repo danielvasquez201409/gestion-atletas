@@ -21,8 +21,6 @@ export function traducirErrorAuth(error: { message?: string; code?: string } | n
   const codigo = error.code ?? "";
   const texto = (error.message ?? "").toLowerCase();
   if (codigo === "invalid_credentials" || texto.includes("invalid login")) return "Correo o contraseña incorrectos.";
-  if (codigo === "mfa_verification_failed" || texto.includes("invalid totp") || texto.includes("invalid code"))
-    return "Código incorrecto o vencido. Escribe el código que muestra ahora la app.";
   if (codigo === "over_request_rate_limit" || codigo === "over_email_send_rate_limit" || texto.includes("rate limit"))
     return "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.";
   if (codigo === "email_not_confirmed") return "El correo de la cuenta no está confirmado.";

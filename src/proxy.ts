@@ -1,21 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
-import {
-  COOKIE_ACTIVIDAD,
-  RUTA_CONFIGURAR_2FA,
-  RUTA_INGRESAR,
-  RUTA_VERIFICAR,
-  sesionVencidaPorInactividad,
-} from "@/lib/sesion";
+import { COOKIE_ACTIVIDAD, RUTA_INGRESAR, sesionVencidaPorInactividad } from "@/lib/sesion";
 
 /**
  * Se ejecuta antes de cada página:
  *  1. Renueva la sesión de Supabase (cookies).
  *  2. Sin sesión → /ingresar.
  *  3. Más de 30 min sin actividad → cierra la sesión y vuelve a /ingresar.
- *  4. Sesión sin verificación en dos pasos (aal1) → /verificar, o /configurar-2fa si aún no hay app de autenticación.
- *  5. Con sesión completa (aal2) no se puede volver a las pantallas de acceso.
+ *  4. Con sesión no se vuelve a /ingresar.
  * Es la primera barrera; la segunda son las reglas RLS de la base de datos.
  */
 export async function proxy(request: NextRequest) {
@@ -51,8 +44,6 @@ export async function proxy(request: NextRequest) {
   };
 
   const ruta = request.nextUrl.pathname;
-  const enAcceso = ruta === RUTA_INGRESAR || ruta === RUTA_VERIFICAR || ruta === RUTA_CONFIGURAR_2FA;
-
   // getClaims valida el token; no confiar en getSession() en el servidor.
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -69,13 +60,7 @@ export async function proxy(request: NextRequest) {
     return salida;
   }
 
-  if (claims.aal !== "aal2") {
-    const { data: niveles } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    const destino = niveles?.nextLevel === "aal2" ? RUTA_VERIFICAR : RUTA_CONFIGURAR_2FA;
-    return ruta === destino ? respuesta : redirigir(destino);
-  }
-
-  return enAcceso ? redirigir("/") : respuesta;
+  return ruta === RUTA_INGRESAR ? redirigir("/") : respuesta;
 }
 
 export const config = {
