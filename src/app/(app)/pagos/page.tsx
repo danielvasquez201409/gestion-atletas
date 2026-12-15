@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InsigniaCiclo } from "@/components/pagos/insignia-ciclo";
+import { PestanasPagos } from "@/components/pagos/pestanas-pagos";
 import { datosDePagos } from "@/lib/datos/cobros";
 import { resumenCobros } from "@/lib/cobros";
 import { formatearFechaCorta, formatearFechaLarga, hoyEnColombia } from "@/lib/fechas";
@@ -19,6 +20,7 @@ export default function Pagos() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold tracking-tight">Pagos</h1>
+      <PestanasPagos activa="cobros" />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando pagos…</p>}>
         <Contenido />
       </Suspense>
