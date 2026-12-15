@@ -3,12 +3,16 @@ import { BotonSalir } from "@/components/boton-salir";
 import { ControlInactividad } from "@/components/control-inactividad";
 import { Logo } from "@/components/logo";
 import { NavegacionInferior, NavegacionLateral } from "@/components/navegacion";
+import { PrepararSemana } from "@/components/semana/preparar-semana";
 
 /** Diseño de las secciones de la app: solo se llega aquí con sesión iniciada (proxy.ts). */
 export default function LayoutApp({ children }: LayoutProps<"/">) {
   return (
     <>
       <ControlInactividad />
+      <Suspense>
+        <PrepararSemana />
+      </Suspense>
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-sidebar px-4 py-3 md:hidden">
         <Logo />
         <BotonSalir

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { InsigniaCarrera } from "@/components/carreras/insignia-carrera";
 import { desdeIntervalo, formatearTiempo } from "@/lib/tiempos";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ import {
   SelectorEstadoLesion,
 } from "@/components/atletas/controles-ficha";
 import { obtenerFicha, type Ficha, type Medida } from "@/lib/datos/atletas";
-import { calcularEdad, formatearFechaCorta, formatearFechaLarga, hoyEnColombia } from "@/lib/fechas";
+import { calcularEdad, formatearFechaCorta, formatearFechaLarga, formatearSemana, hoyEnColombia, lunesDeLaSemana } from "@/lib/fechas";
 import { MEDIDAS, TIPOS_MEDIDA, formatearMedida, type TipoMedida } from "@/lib/medidas";
 import { SEXOS, etiquetaDe } from "@/lib/opciones";
 import { cn } from "@/lib/utils";
@@ -74,6 +74,7 @@ async function Contenido({
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
       <Carreras id={atleta.id} carreras={ficha.carreras} />
+      <HistorialSemanal semanas={ficha.semanas} hoy={hoy} />
       <Lesiones id={atleta.id} lesiones={ficha.lesiones} />
       {atleta.notas && (
         <Card>
@@ -391,5 +392,74 @@ function Carreras({ id, carreras }: { id: string; carreras: Ficha["carreras"] })
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function HistorialSemanal({ semanas, hoy }: { semanas: Ficha["semanas"]; hoy: string }) {
+  const actual = lunesDeLaSemana(hoy);
+  // Semanas pasadas a las que les faltó el análisis o el plan.
+  const sinCompletar = semanas.filter((s) => s.semana_inicio < actual && (!s.analizada || !s.planeada)).length;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Control semanal</CardTitle>
+        <CardDescription>
+          Últimas {semanas.length || 12} semanas.
+          {sinCompletar > 0 &&
+            ` ${sinCompletar} ${sinCompletar === 1 ? "semana pasada quedó" : "semanas pasadas quedaron"} sin análisis o sin plan.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {semanas.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sin semanas registradas. Aparecen mientras el atleta está activo.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {semanas.map((s) => {
+              const pasada = s.semana_inicio < actual;
+              return (
+                <li key={s.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:gap-4">
+                  <Link
+                    href={s.semana_inicio === actual ? "/semana" : `/semana?semana=${s.semana_inicio}`}
+                    className="w-36 shrink-0 text-sm font-medium hover:underline"
+                  >
+                    {formatearSemana(s.semana_inicio)}
+                    {!pasada && <span className="ml-1 text-xs font-normal text-muted-foreground">(actual)</span>}
+                  </Link>
+                  <div className="flex gap-4 text-sm">
+                    <EstadoCasilla etiqueta="Analizada" hecho={s.analizada} fecha={s.fecha_analisis} alerta={pasada} />
+                    <EstadoCasilla etiqueta="Planeada" hecho={s.planeada} fecha={s.fecha_plan} alerta={pasada} />
+                  </div>
+                  {s.nota && <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{s.nota}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function EstadoCasilla({
+  etiqueta,
+  hecho,
+  fecha,
+  alerta,
+}: {
+  etiqueta: string;
+  hecho: boolean;
+  fecha: string | null;
+  /** Si falta y la semana ya pasó, se marca en rojo. */
+  alerta: boolean;
+}) {
+  return (
+    <span
+      className={cn("flex items-center gap-1", !hecho && (alerta ? "text-destructive" : "text-muted-foreground"))}
+      title={hecho && fecha ? `${etiqueta} el ${formatearFechaLarga(fecha)}` : `Sin ${etiqueta.toLowerCase()}`}
+    >
+      {hecho ? <Check className="size-4 text-primary" aria-hidden /> : <X className="size-4" aria-hidden />}
+      {etiqueta}
+      <span className="sr-only">{hecho ? ": sí" : ": no"}</span>
+    </span>
   );
 }

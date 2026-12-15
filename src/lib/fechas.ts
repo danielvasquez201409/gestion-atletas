@@ -118,3 +118,14 @@ export function formatearFechaLarga(fecha: FechaISO): string {
 export function formatearFechaCorta(fecha: FechaISO): string {
   return formatoCorto.format(aUTC(fecha));
 }
+
+const formatoMes = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", month: "short" });
+
+/** Semana de lunes a domingo: "14 – 20 de dic" o, si cambia de mes, "29 de dic – 4 de ene". */
+export function formatearSemana(lunes: FechaISO): string {
+  const domingo = sumarDias(lunes, 6);
+  const a = partesFecha(lunes);
+  const b = partesFecha(domingo);
+  if (a.mes === b.mes) return `${a.dia} – ${b.dia} de ${formatoMes.format(aUTC(domingo)).replace(".", "")}`;
+  return `${formatearFechaCorta(lunes)} – ${formatearFechaCorta(domingo)}`;
+}

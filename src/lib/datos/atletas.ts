@@ -42,7 +42,7 @@ export async function obtenerFicha(id: string) {
   if (!esIdValido(id)) return null;
   const supabase = await clienteConSesion();
 
-  const [atleta, medidas, objetivos, lesiones, carreras] = await Promise.all([
+  const [atleta, medidas, objetivos, lesiones, carreras, semanas] = await Promise.all([
     supabase.from("atleta").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("medida_atleta")
@@ -63,9 +63,16 @@ export async function obtenerFicha(id: string) {
       .select("id, nombre, fecha, tipo, distancia, estado, resultado, posicion_categoria, posicion_general")
       .eq("atleta_id", id)
       .order("fecha", { ascending: true }),
+    // Historial semanal: las últimas 12 semanas, la más reciente primero.
+    supabase
+      .from("semana_control")
+      .select("id, semana_inicio, analizada, fecha_analisis, planeada, fecha_plan, nota")
+      .eq("atleta_id", id)
+      .order("semana_inicio", { ascending: false })
+      .limit(12),
   ]);
 
-  const error = atleta.error ?? medidas.error ?? objetivos.error ?? lesiones.error ?? carreras.error;
+  const error = atleta.error ?? medidas.error ?? objetivos.error ?? lesiones.error ?? carreras.error ?? semanas.error;
   if (error) throw new Error(`No se pudo cargar la ficha: ${error.message}`);
   if (!atleta.data) return null;
 
@@ -75,6 +82,7 @@ export async function obtenerFicha(id: string) {
     objetivos: objetivos.data ?? [],
     lesiones: lesiones.data ?? [],
     carreras: carreras.data ?? [],
+    semanas: semanas.data ?? [],
   };
 }
 

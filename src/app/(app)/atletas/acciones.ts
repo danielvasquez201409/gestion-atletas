@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { clienteConSesion } from "@/lib/datos/sesion";
 import { esIdValido } from "@/lib/datos/atletas";
+import { crearFilasQueFaltan } from "@/lib/datos/semanas";
 import { hoyEnColombia } from "@/lib/fechas";
 import {
   esquemaLesion,
@@ -17,6 +18,15 @@ import { valoresDe, type EstadoFormulario } from "@/lib/validacion/formulario";
 import { ESTADOS_LESION } from "@/lib/opciones";
 
 const ERROR_GUARDAR = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
+
+/** Da fila en el control semanal de esta semana. Si falla, se crea la próxima vez que se abra la app. */
+async function prepararSemana(supabase: Awaited<ReturnType<typeof clienteConSesion>>) {
+  try {
+    await crearFilasQueFaltan(supabase, hoyEnColombia());
+  } catch {
+    // No bloquea el guardado del atleta.
+  }
+}
 
 function exigirId(id: string) {
   if (!esIdValido(id)) throw new Error("Identificador inválido.");
@@ -44,6 +54,7 @@ export async function crearAtleta(_previo: EstadoFormulario, formData: FormData)
     .select("id")
     .single();
   if (error || !data) return { error: ERROR_GUARDAR, valores };
+  await prepararSemana(supabase);
 
   if (medidas.datos.length) {
     const hoy = hoyEnColombia();
@@ -98,6 +109,8 @@ export async function cambiarEstadoAtleta(id: string, estado: "activo" | "inacti
   const supabase = await clienteConSesion();
   const { error } = await supabase.from("atleta").update({ estado }).eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
+  // Reactivado a mitad de semana: recibe fila esa misma semana.
+  if (estado === "activo") await prepararSemana(supabase);
   refresh();
 }
 
