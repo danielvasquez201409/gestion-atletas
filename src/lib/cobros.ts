@@ -219,3 +219,18 @@ export function resumenCobros<T extends CicloResumen>(
 
   return { porVencer, atrasados, mes: { esperado, recibido } };
 }
+
+/**
+ * Saldo que se muestra de un ciclo. Si el entrenador lo marcó pagado a mano (acuerdo con el atleta),
+ * no se le debe nada aunque no tenga pagos asignados.
+ */
+export function saldoDeCiclo(ciclo: { valor: number; estado: string }, pagado: number): number {
+  if (ciclo.estado === "pagado" || ciclo.estado === "pagado_adelantado") return 0;
+  return Math.max(Number(ciclo.valor) - pagado, 0);
+}
+
+/** "el día 14 de cada mes" o "el último día de cada mes" (29, 30 y 31). */
+export function describirDiaDeCobro(base: FechaISO): string {
+  const { dia } = partesFecha(base);
+  return dia >= 29 ? "el último día de cada mes" : `el día ${dia} de cada mes`;
+}

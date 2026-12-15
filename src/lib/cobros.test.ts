@@ -271,3 +271,20 @@ describe("resumen de cobros", () => {
     expect(mes).toEqual({ esperado: 300_000 + 400_000 + 250_000 + 250_000 + 200_000, recibido: 200_000 });
   });
 });
+
+describe("saldo que se muestra", () => {
+  it("resta lo pagado y respeta un ciclo marcado pagado a mano", async () => {
+    const { saldoDeCiclo } = await import("./cobros");
+    expect(saldoDeCiclo({ valor: 350_000, estado: "parcial" }, 150_000)).toBe(200_000);
+    expect(saldoDeCiclo({ valor: 350_000, estado: "pagado" }, 0)).toBe(0);
+    expect(saldoDeCiclo({ valor: 350_000, estado: "pendiente" }, 0)).toBe(350_000);
+  });
+});
+
+describe("día de cobro en palabras", () => {
+  it("describe el día o el último día del mes", async () => {
+    const { describirDiaDeCobro } = await import("./cobros");
+    expect(describirDiaDeCobro("2026-12-14")).toBe("el día 14 de cada mes");
+    expect(describirDiaDeCobro("2026-12-30")).toBe("el último día de cada mes");
+  });
+});

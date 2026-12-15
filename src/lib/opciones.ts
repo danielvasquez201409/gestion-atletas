@@ -124,3 +124,6 @@ export function ordenarSegmentos<T extends { segmento: string }>(
         g.segmento,
     }));
 }
+
+/** Medios de pago (se puede escribir otro). */
+export const MEDIOS_DE_PAGO = ["Transferencia", "Efectivo", "Nequi", "Daviplata"] as const;

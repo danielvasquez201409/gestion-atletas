@@ -17,12 +17,17 @@ import {
   SelectorEstadoLesion,
 } from "@/components/atletas/controles-ficha";
 import { obtenerFicha, type Ficha, type Medida } from "@/lib/datos/atletas";
+import { cobrosDeAtleta } from "@/lib/datos/cobros";
+import { ControlEstadoAtleta } from "@/components/pagos/controles-pagos";
+import { SeccionPagos } from "@/components/pagos/seccion-pagos";
+import { formatearCOP } from "@/lib/moneda";
+import { pausarAtleta, reanudarAtleta } from "@/app/(app)/pagos/acciones";
 import { calcularEdad, formatearFechaCorta, formatearFechaLarga, formatearSemana, hoyEnColombia, lunesDeLaSemana } from "@/lib/fechas";
 import { MEDIDAS, TIPOS_MEDIDA, formatearMedida, type TipoMedida } from "@/lib/medidas";
 import { SEXOS, etiquetaDe } from "@/lib/opciones";
 import { cn } from "@/lib/utils";
 import {
-  cambiarEstadoAtleta,
+  inactivarAtleta,
   cambiarEstadoLesion,
   crearLesion,
   crearObjetivo,
@@ -57,20 +62,28 @@ async function Contenido({
   searchParams: PageProps<"/atletas/[id]">["searchParams"];
 }) {
   const [{ id }, consulta] = await Promise.all([params, searchParams]);
-  const ficha = await obtenerFicha(id);
-  if (!ficha) notFound();
+  const [ficha, cobros] = await Promise.all([obtenerFicha(id), cobrosDeAtleta(id)]);
+  if (!ficha || !cobros) notFound();
   const hoy = hoyEnColombia();
   const { atleta } = ficha;
 
   return (
     <>
-      <Encabezado ficha={ficha} />
+      <Encabezado ficha={ficha} hoy={hoy} />
+      {consulta.pago === "registrado" && (
+        <p role="status" className="rounded-lg bg-primary/10 px-3 py-2 text-sm">
+          Pago registrado.
+          {typeof consulta.sobrante === "string" && Number(consulta.sobrante) > 0 &&
+            ` Sobraron ${formatearCOP(Number(consulta.sobrante))}, que no se guardan como saldo a favor.`}
+        </p>
+      )}
       {consulta.aviso === "medidas" && (
         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           El atleta se creó, pero no se pudieron guardar las medidas iniciales. Regístralas abajo en «Medidas y umbrales».
         </p>
       )}
       <DatosPersonales ficha={ficha} hoy={hoy} />
+      <SeccionPagos atletaId={atleta.id} fechaBaseCobro={atleta.fecha_base_cobro} cobros={cobros} hoy={hoy} />
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
       <Carreras id={atleta.id} carreras={ficha.carreras} />
@@ -88,7 +101,7 @@ async function Contenido({
   );
 }
 
-function Encabezado({ ficha }: { ficha: Ficha }) {
+function Encabezado({ ficha, hoy }: { ficha: Ficha; hoy: string }) {
   const { atleta } = ficha;
   const inactivo = atleta.estado === "inactivo";
   return (
@@ -103,19 +116,23 @@ function Encabezado({ ficha }: { ficha: Ficha }) {
           entrenador desde el {formatearFechaLarga(atleta.fecha_inicio)}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="relative flex flex-wrap gap-2">
         <Link href={`/atletas/${atleta.id}/editar`} className={cn(buttonVariants({ variant: "outline" }), "gap-1.5")}>
           <Pencil aria-hidden />
           Editar
         </Link>
+        {atleta.estado === "activo" && (
+          <ControlEstadoAtleta key="pausar" modo="pausar" accion={pausarAtleta.bind(null, atleta.id)} hoy={hoy} />
+        )}
+        {atleta.estado === "pausado" && (
+          <ControlEstadoAtleta key="reanudar" modo="reanudar" accion={reanudarAtleta.bind(null, atleta.id)} hoy={hoy} />
+        )}
         {inactivo ? (
-          <BotonAccion variant="outline" accion={cambiarEstadoAtleta.bind(null, atleta.id, "activo")}>
-            Reactivar
-          </BotonAccion>
+          <ControlEstadoAtleta key="reactivar" modo="reactivar" accion={reanudarAtleta.bind(null, atleta.id)} hoy={hoy} />
         ) : (
           <BotonAccion
             variant="outline"
-            accion={cambiarEstadoAtleta.bind(null, atleta.id, "inactivo")}
+            accion={inactivarAtleta.bind(null, atleta.id)}
             confirmar={`¿Inactivar a ${atleta.nombre}? Conserva todo su historial, pero sale del tablero, del control semanal y de los cobros.`}
           >
             Inactivar

@@ -102,15 +102,15 @@ export async function actualizarAtleta(
   redirect(`/atletas/${id}`);
 }
 
-/** Inactivar o reactivar. Pausar y reanudar se construyen con los pagos (paso 8). */
-export async function cambiarEstadoAtleta(id: string, estado: "activo" | "inactivo") {
+/**
+ * Inactivar: conserva el historial, pero sale del tablero, del control semanal y de los cobros.
+ * Reactivar pide una nueva fecha de cobro y está en pagos/acciones.ts (reanudarAtleta).
+ */
+export async function inactivarAtleta(id: string) {
   exigirId(id);
-  if (estado !== "activo" && estado !== "inactivo") throw new Error("Estado inválido.");
   const supabase = await clienteConSesion();
-  const { error } = await supabase.from("atleta").update({ estado }).eq("id", id);
+  const { error } = await supabase.from("atleta").update({ estado: "inactivo" }).eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
-  // Reactivado a mitad de semana: recibe fila esa misma semana.
-  if (estado === "activo") await prepararSemana(supabase);
   refresh();
 }
 
