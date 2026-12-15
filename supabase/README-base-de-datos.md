@@ -9,6 +9,7 @@ Proyecto de Supabase: `nivbuozrrdcbdnzprexj` (región São Paulo).
 | `migrations/*_esquema_inicial.sql` | Las 12 tablas de la Fase 1 con sus restricciones (sin duplicados de semanas ni de ciclos, semanas que empiezan en lunes, un objetivo principal, una pausa abierta, pagos solo a ciclos del mismo atleta). |
 | `migrations/*_reglas_de_acceso.sql` | RLS: solo el entrenador con sesión iniciada ve o cambia datos. Quien no inició sesión no tiene permisos. |
 | `migrations/*_acceso_sin_verificacion_dos_pasos.sql` | Quita la exigencia de verificación en dos pasos: basta con correo y contraseña del usuario registrado como entrenador. |
+| `migrations/*_segmento_carrera_inicial.sql` | Agrega el primer tramo a pie (`carrera_inicial`) para duatlón (running, ciclismo, running) y acuatlón (atletismo, natación, atletismo). |
 
 Aplicar migraciones nuevas al proyecto (PowerShell, desde la carpeta del proyecto):
 

@@ -58,8 +58,9 @@ export const ESTADOS_CARRERA = [
   { valor: "completada", etiqueta: "Completada" },
 ] as const;
 
-/** Segmentos con tiempo propio (restricción en carrera_segmento.segmento). */
+/** Segmentos con tiempo propio (restricción en carrera_segmento.segmento), con su nombre general. */
 export const SEGMENTOS = [
+  { valor: "carrera_inicial", etiqueta: "Carrera inicial" },
   { valor: "natacion", etiqueta: "Natación" },
   { valor: "t1", etiqueta: "T1" },
   { valor: "bici", etiqueta: "Bici" },
@@ -69,9 +70,57 @@ export const SEGMENTOS = [
 
 export type Segmento = (typeof SEGMENTOS)[number]["valor"];
 
-/** Segmentos que se piden según el tipo de carrera. Los demás tipos no llevan segmentos. */
-export const SEGMENTOS_POR_TIPO: Partial<Record<string, readonly Segmento[]>> = {
-  Triatlón: ["natacion", "t1", "bici", "t2", "carrera"],
-  Duatlón: ["t1", "bici", "t2", "carrera"],
-  Acuatlón: ["natacion", "t1", "carrera"],
+type CasillaSegmento = { valor: Segmento; etiqueta: string };
+
+/**
+ * Casillas de tiempo según el tipo de carrera, en el orden en que se corren y con
+ * el nombre que se muestra para ese tipo. Los demás tipos no llevan segmentos.
+ */
+export const SEGMENTOS_POR_TIPO: Partial<Record<string, readonly CasillaSegmento[]>> = {
+  Triatlón: [
+    { valor: "natacion", etiqueta: "Natación" },
+    { valor: "t1", etiqueta: "T1" },
+    { valor: "bici", etiqueta: "Bici" },
+    { valor: "t2", etiqueta: "T2" },
+    { valor: "carrera", etiqueta: "Carrera a pie" },
+  ],
+  Duatlón: [
+    { valor: "carrera_inicial", etiqueta: "Running 1" },
+    { valor: "bici", etiqueta: "Ciclismo" },
+    { valor: "carrera", etiqueta: "Running 2" },
+  ],
+  Acuatlón: [
+    { valor: "carrera_inicial", etiqueta: "Atletismo 1" },
+    { valor: "natacion", etiqueta: "Natación" },
+    { valor: "carrera", etiqueta: "Atletismo 2" },
+  ],
 };
+
+/** Casillas que pide el formulario para un tipo de carrera. */
+export function segmentosDeTipo(tipo: string | null | undefined): readonly CasillaSegmento[] {
+  return (tipo && SEGMENTOS_POR_TIPO[tipo]) || [];
+}
+
+/**
+ * Segmentos guardados, en el orden y con los nombres del tipo de carrera.
+ * Los que no corresponden al tipo (si se cambió después) van al final con su nombre general.
+ */
+export function ordenarSegmentos<T extends { segmento: string }>(
+  tipo: string | null | undefined,
+  guardados: readonly T[],
+): (T & { etiqueta: string })[] {
+  const delTipo = segmentosDeTipo(tipo);
+  const posicion = (s: string) => {
+    const enTipo = delTipo.findIndex((c) => c.valor === s);
+    return enTipo >= 0 ? enTipo : delTipo.length + SEGMENTOS.findIndex((c) => c.valor === s);
+  };
+  return [...guardados]
+    .sort((a, b) => posicion(a.segmento) - posicion(b.segmento))
+    .map((g) => ({
+      ...g,
+      etiqueta:
+        delTipo.find((c) => c.valor === g.segmento)?.etiqueta ??
+        SEGMENTOS.find((c) => c.valor === g.segmento)?.etiqueta ??
+        g.segmento,
+    }));
+}

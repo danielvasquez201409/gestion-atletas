@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo, ErrorFormulario, Selector } from "@/components/formulario/campos";
-import { DISTANCIAS_SUGERIDAS, SEGMENTOS, SEGMENTOS_POR_TIPO, TIPOS_CARRERA } from "@/lib/opciones";
+import { cn } from "@/lib/utils";
+import { DISTANCIAS_SUGERIDAS, TIPOS_CARRERA, segmentosDeTipo } from "@/lib/opciones";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/validacion/formulario";
 
 type Props = {
@@ -28,7 +29,7 @@ export function FormularioCarrera({ accion, atletas, inicial = {}, editando, url
   const invalido = (campo: string) => (e(campo) ? true : undefined);
 
   const [tipo, setTipo] = useState(v("tipo"));
-  const segmentos = SEGMENTOS.filter((s) => SEGMENTOS_POR_TIPO[tipo]?.includes(s.valor));
+  const segmentos = segmentosDeTipo(tipo);
 
   // Inactivos al final, y solo si ya estaban elegidos (al editar una carrera antigua).
   const atletasVisibles = atletas.filter((a) => a.estado !== "inactivo" || a.id === v("atleta_id"));
@@ -138,7 +139,9 @@ export function FormularioCarrera({ accion, atletas, inicial = {}, editando, url
           </Campo>
 
           {segmentos.length > 0 && (
-            <fieldset className="grid gap-4 border-t pt-4 sm:col-span-3 sm:grid-cols-5">
+            <fieldset
+              className={cn("grid gap-4 border-t pt-4 sm:col-span-3", segmentos.length > 3 ? "sm:grid-cols-5" : "sm:grid-cols-3")}
+            >
               <legend className="mb-2 text-sm font-medium">Tiempos por segmento</legend>
               {segmentos.map((s) => {
                 const campo = `segmento_${s.valor}`;

@@ -9,7 +9,7 @@ import { BotonAccion } from "@/components/atletas/controles-ficha";
 import { InsigniaCarrera } from "@/components/carreras/insignia-carrera";
 import { obtenerCarrera, type DetalleCarrera } from "@/lib/datos/carreras";
 import { formatearFechaLarga } from "@/lib/fechas";
-import { SEGMENTOS } from "@/lib/opciones";
+import { ordenarSegmentos } from "@/lib/opciones";
 import { desdeIntervalo, formatearTiempo } from "@/lib/tiempos";
 import { cn } from "@/lib/utils";
 import { eliminarCarrera } from "../acciones";
@@ -92,10 +92,9 @@ function Dato({ etiqueta, valor, className }: { etiqueta: string; valor: React.R
 
 function Resultado({ carrera }: { carrera: DetalleCarrera }) {
   const resultado = desdeIntervalo(carrera.resultado);
-  const segmentos = SEGMENTOS.map((s) => ({
-    ...s,
-    segundos: desdeIntervalo(carrera.segmentos.find((x) => x.segmento === s.valor)?.tiempo),
-  })).filter((s) => s.segundos !== null) as { valor: string; etiqueta: string; segundos: number }[];
+  const segmentos = ordenarSegmentos(carrera.tipo, carrera.segmentos)
+    .map((s) => ({ valor: s.segmento, etiqueta: s.etiqueta, segundos: desdeIntervalo(s.tiempo) }))
+    .filter((s): s is { valor: typeof s.valor; etiqueta: string; segundos: number } => s.segundos !== null);
   const suma = segmentos.reduce((total, s) => total + s.segundos, 0);
 
   return (
@@ -119,7 +118,7 @@ function Resultado({ carrera }: { carrera: DetalleCarrera }) {
         {segmentos.length > 0 && (
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">Tiempos por segmento</p>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <ul className={cn("grid grid-cols-2 gap-2", segmentos.length > 3 ? "sm:grid-cols-5" : "sm:grid-cols-3")}>
               {segmentos.map((s) => (
                 <li key={s.valor} className="rounded-lg border p-2.5">
                   <p className="text-xs text-muted-foreground">{s.etiqueta}</p>
