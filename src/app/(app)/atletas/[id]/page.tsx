@@ -17,7 +17,8 @@ import {
   FormularioObjetivo,
   SelectorEstadoLesion,
 } from "@/components/atletas/controles-ficha";
-import { obtenerFicha, type Ficha, type Medida } from "@/lib/datos/atletas";
+import { obtenerFicha, resumenParaBorrar, type Ficha, type Medida } from "@/lib/datos/atletas";
+import { BorrarAtleta } from "@/components/atletas/borrar-atleta";
 import { cobrosDeAtleta } from "@/lib/datos/cobros";
 import { ControlEstadoAtleta } from "@/components/pagos/controles-pagos";
 import { SeccionPagos } from "@/components/pagos/seccion-pagos";
@@ -29,6 +30,7 @@ import { SEXOS, etiquetaDe } from "@/lib/opciones";
 import { cn } from "@/lib/utils";
 import {
   inactivarAtleta,
+  borrarAtleta,
   cambiarEstadoLesion,
   crearLesion,
   crearObjetivo,
@@ -63,7 +65,7 @@ async function Contenido({
   searchParams: PageProps<"/atletas/[id]">["searchParams"];
 }) {
   const [{ id }, consulta] = await Promise.all([params, searchParams]);
-  const [ficha, cobros] = await Promise.all([obtenerFicha(id), cobrosDeAtleta(id)]);
+  const [ficha, cobros, resumen] = await Promise.all([obtenerFicha(id), cobrosDeAtleta(id), resumenParaBorrar(id)]);
   if (!ficha || !cobros) notFound();
   const hoy = hoyEnColombia();
   const { atleta } = ficha;
@@ -99,6 +101,7 @@ async function Contenido({
           <CardContent className="text-sm whitespace-pre-wrap">{atleta.notas}</CardContent>
         </Card>
       )}
+      <BorrarAtleta nombre={atleta.nombre} resumen={resumen} accion={borrarAtleta.bind(null, atleta.id)} />
     </>
   );
 }

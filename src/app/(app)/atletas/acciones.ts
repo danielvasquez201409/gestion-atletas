@@ -15,6 +15,7 @@ import {
 } from "@/lib/validacion/atleta";
 import { valoresDe, type EstadoFormulario } from "@/lib/validacion/formulario";
 import { ESTADOS_LESION } from "@/lib/opciones";
+import { nombreCoincide } from "@/lib/borrado";
 
 const ERROR_GUARDAR = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 
@@ -77,6 +78,19 @@ export async function inactivarAtleta(id: string) {
   const { error } = await supabase.from("atleta").update({ estado: "inactivo" }).eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
   refresh();
+}
+
+/**
+ * Borra el atleta y, en cascada, todo su historial (medidas, carreras, semanas, tarifas, ciclos y pagos).
+ * Exige el nombre escrito también aquí, porque una acción se puede llamar con un POST directo.
+ */
+export async function borrarAtleta(id: string, nombreEscrito: string) {
+  exigirId(id);
+  const supabase = await clienteConSesion();
+  const { data: atleta } = await supabase.from("atleta").select("nombre").eq("id", id).maybeSingle();
+  if (!atleta || !nombreCoincide(nombreEscrito, atleta.nombre)) throw new Error("El nombre no coincide.");
+  const { error } = await supabase.from("atleta").delete().eq("id", id);
+  if (error) throw new Error(ERROR_GUARDAR);
 }
 
 // ---------------------------------------------------------------------------

@@ -87,3 +87,28 @@ export async function obtenerFicha(id: string) {
 }
 
 export type Ficha = NonNullable<Awaited<ReturnType<typeof obtenerFicha>>>;
+
+/** Cuánto historial se pierde al borrar un atleta (para la confirmación). */
+export async function resumenParaBorrar(id: string) {
+  const supabase = await clienteConSesion();
+  const contar = async (tabla: "carrera" | "pago" | "semana_control" | "medida_atleta") => {
+    const { count } = await supabase.from(tabla).select("id", { count: "exact", head: true }).eq("atleta_id", id);
+    return count ?? 0;
+  };
+  const [carreras, semanas, medidas, pagos] = await Promise.all([
+    contar("carrera"),
+    contar("semana_control"),
+    contar("medida_atleta"),
+    supabase.from("pago").select("monto").eq("atleta_id", id),
+  ]);
+  const montos = pagos.data ?? [];
+  return {
+    carreras,
+    semanas,
+    medidas,
+    pagos: montos.length,
+    totalPagado: montos.reduce((suma, p) => suma + p.monto, 0),
+  };
+}
+
+export type ResumenBorrado = Awaited<ReturnType<typeof resumenParaBorrar>>;

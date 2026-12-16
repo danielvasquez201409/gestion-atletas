@@ -38,6 +38,7 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
   - Semanas: `src/lib/semanas.ts`. Cobros: `src/lib/cobros.ts` (fechas de cobro, generación de ciclos, tarifas, reparto de pagos, estados, pausas y resúmenes).
   - Los ciclos solo se generan con tarifa vigente en su fecha: los cobros arrancan con la primera tarifa del atleta.
   - Reactivar un atleta inactivo debe fijar una nueva fecha_base_cobro (como Reanudar), para no generar ciclos de los meses en que estuvo inactivo.
+- Borrar un atleta (botón al final de la ficha) borra en cascada todo su historial, pagos incluidos. Pide escribir su nombre, y la acción lo vuelve a revisar (`nombreCoincide` en `src/lib/borrado.ts`). Para quien solo deja de entrenar se usa Inactivar.
 - Diseñar primero para el celular: barra inferior en móvil y barra lateral desde `md`.
 - Nunca subir secretos: `.env.local` está ignorado y `.env.example` va sin valores.
 
