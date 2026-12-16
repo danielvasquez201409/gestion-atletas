@@ -66,10 +66,9 @@ export const esquemaRegistro = z.object({
   salud: opcional(1000),
   disponibilidad: opcional(1000),
   objetivo: opcional(1000),
-  autorizacion: z
-    .string()
-    .optional()
-    .refine((v) => v === "on" || v === "true", "Para continuar debes aceptar la autorización."),
+  // Una casilla sin marcar no se envía: el campo falta. Por eso no es z.string().optional(),
+  // que dejaría pasar la ausencia sin revisar.
+  autorizacion: z.unknown().refine((v) => v === "on" || v === "true", "Para continuar debes aceptar la autorización."),
 });
 
 export type RespuestasRegistro = Omit<z.output<typeof esquemaRegistro>, "autorizacion"> & {

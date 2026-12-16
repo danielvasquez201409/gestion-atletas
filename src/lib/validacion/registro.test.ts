@@ -30,10 +30,15 @@ describe("registro del atleta", () => {
     expect(r.datos.autorizacion).toBe(true);
   });
 
-  it("exige la autorización", () => {
-    const r = validarRegistro({ ...BASE, autorizacion: "" });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.autorizacion).toMatch(/autorización/);
+  it("exige la autorización, también cuando la casilla no se envía", () => {
+    const vacia = validarRegistro({ ...BASE, autorizacion: "" });
+    expect(vacia.ok).toBe(false);
+    if (!vacia.ok) expect(vacia.errores.autorizacion).toMatch(/autorización/);
+
+    const sinCasilla = Object.fromEntries(Object.entries(BASE).filter(([clave]) => clave !== "autorizacion"));
+    const ausente = validarRegistro(sinCasilla);
+    expect(ausente.ok).toBe(false);
+    if (!ausente.ok) expect(ausente.errores.autorizacion).toMatch(/autorización/);
   });
 
   it("exige nombre, celular, nacimiento y contacto de emergencia", () => {
