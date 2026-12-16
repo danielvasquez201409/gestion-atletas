@@ -101,8 +101,14 @@ export type Medicion = Punto[];
 
 const COLOR = { linea: "#22d3ee", punto: "#f8fafc", texto: "#fde047", frontal: "#f472b6", medida: "#a3e635" };
 
-/** Articulaciones que se dibujan (y se pueden corregir) según la vista. */
-export function articulacionesVisibles(vista: Vista, lado: Lado): number[] {
+export type Deporte = "bici" | "trote";
+
+/** Articulaciones que se dibujan (y se pueden corregir) según el deporte y la vista. */
+export function articulacionesVisibles(vista: Vista, lado: Lado, deporte: Deporte = "bici"): number[] {
+  if (deporte === "trote" && vista === "lateral") {
+    const i = PUNTOS[lado];
+    return [i.hombro, i.codo, i.muneca, i.cadera, i.rodilla, i.tobillo, i.talon, i.pie];
+  }
   if (vista === "lateral") {
     const i = PUNTOS[lado];
     return [i.hombro, i.codo, i.muneca, i.cadera, i.rodilla, i.tobillo, i.talon, i.pie];
@@ -125,18 +131,19 @@ function etiqueta(ctx: CanvasRenderingContext2D, texto: string, x: number, y: nu
  */
 export function dibujar(
   ctx: CanvasRenderingContext2D,
-  { cuadro, vista, lado, recorrido, medicion }: {
+  { cuadro, vista, lado, recorrido, medicion, deporte = "bici" }: {
     cuadro: Cuadro | null;
     vista: Vista;
     lado: Lado;
     recorrido?: Cuadro[];
     medicion?: Medicion;
+    deporte?: Deporte;
   },
 ) {
   const escala = Math.max(1, ctx.canvas.width / 1280);
   ctx.lineCap = "round";
 
-  if (vista === "frontal" && recorrido) {
+  if (deporte === "bici" && vista === "frontal" && recorrido) {
     for (const l of ["izquierda", "derecha"] as const) {
       ctx.strokeStyle = COLOR.frontal;
       ctx.globalAlpha = 0.7;
@@ -170,7 +177,42 @@ export function dibujar(
       ctx.setLineDash([]);
     };
 
-    if (vista === "lateral") {
+    if (deporte === "trote" && vista === "lateral") {
+      const i = PUNTOS[lado];
+      seg(i.hombro, i.codo); seg(i.codo, i.muneca);
+      seg(i.hombro, i.cadera); seg(i.cadera, i.rodilla); seg(i.rodilla, i.tobillo); seg(i.tobillo, i.talon); seg(i.talon, i.pie); seg(i.tobillo, i.pie);
+      const p = (k: keyof typeof i) => pts[i[k]];
+      const d = 14 * escala;
+      // Vertical por la rodilla, para ver la inclinación de la tibia.
+      ctx.setLineDash([6 * escala, 6 * escala]);
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 2 * escala;
+      ctx.beginPath();
+      ctx.moveTo(p("rodilla").x, p("rodilla").y);
+      ctx.lineTo(p("rodilla").x, p("tobillo").y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      etiqueta(ctx, `${Math.round(180 - angulo(p("cadera"), p("rodilla"), p("tobillo")))}°`, p("rodilla").x + d, p("rodilla").y, escala);
+      etiqueta(ctx, `codo ${Math.round(angulo(p("hombro"), p("codo"), p("muneca")))}°`, p("codo").x + d, p("codo").y, escala);
+      const tibia = (Math.atan2(Math.abs(p("tobillo").x - p("rodilla").x), p("tobillo").y - p("rodilla").y) * 180) / Math.PI;
+      etiqueta(ctx, `tibia ${Math.round(tibia)}°`, p("tobillo").x + d, p("tobillo").y - 3 * d, escala);
+    } else if (deporte === "trote") {
+      const L = PUNTOS.izquierda, R = PUNTOS.derecha;
+      for (const l of [L, R]) { seg(l.cadera, l.rodilla); seg(l.rodilla, l.tobillo); }
+      seg(L.cadera, R.cadera, COLOR.frontal);
+      // Eje central del cuerpo: vertical por el punto medio de las caderas.
+      const medio = (pts[L.cadera].x + pts[R.cadera].x) / 2;
+      ctx.setLineDash([8 * escala, 8 * escala]);
+      ctx.strokeStyle = COLOR.texto;
+      ctx.lineWidth = 2 * escala;
+      ctx.beginPath();
+      ctx.moveTo(medio, Math.min(pts[L.cadera].y, pts[R.cadera].y) - 40 * escala);
+      ctx.lineTo(medio, Math.max(pts[L.tobillo].y, pts[R.tobillo].y) + 30 * escala);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const inc = (Math.atan2(pts[R.cadera].y - pts[L.cadera].y, Math.abs(pts[L.cadera].x - pts[R.cadera].x)) * 180) / Math.PI;
+      etiqueta(ctx, `pelvis ${Math.abs(Math.round(inc))}°`, Math.max(pts[L.cadera].x, pts[R.cadera].x) + 14 * escala, (pts[L.cadera].y + pts[R.cadera].y) / 2, escala);
+    } else if (vista === "lateral") {
       const i = PUNTOS[lado];
       seg(i.muneca, i.codo); seg(i.codo, i.hombro); seg(i.hombro, i.cadera);
       seg(i.cadera, i.rodilla); seg(i.rodilla, i.tobillo); seg(i.tobillo, i.talon); seg(i.talon, i.pie); seg(i.tobillo, i.pie);
@@ -191,7 +233,7 @@ export function dibujar(
       seg(PUNTOS.izquierda.cadera, PUNTOS.derecha.cadera);
     }
 
-    for (const idx of articulacionesVisibles(vista, lado)) {
+    for (const idx of articulacionesVisibles(vista, lado, deporte)) {
       const p = pts[idx];
       if (!p) continue;
       ctx.fillStyle = p.visible >= 0.5 ? COLOR.punto : "#f87171";

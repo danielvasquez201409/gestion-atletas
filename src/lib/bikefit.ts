@@ -217,7 +217,7 @@ export function estadoDe(valor: number, rango: Rango): Estado {
   return "fuera";
 }
 
-function resultado(valores: number[], rango: Rango): ResultadoMetrica | undefined {
+export function resultado(valores: number[], rango: Rango): ResultadoMetrica | undefined {
   const v = valores.filter(Number.isFinite);
   if (!v.length) return undefined;
   const promedio = v.reduce((a, b) => a + b, 0) / v.length;

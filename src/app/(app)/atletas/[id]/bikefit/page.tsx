@@ -47,7 +47,7 @@ async function Contenido({ params }: { params: PageProps<"/atletas/[id]/bikefit"
         </div>
       </details>
 
-      <Analizador atletaId={id} nombre={nombre} rangos={rangos} hoy={hoyEnColombia()} />
+      <Analizador deporte="bici" atletaId={id} nombre={nombre} rangos={rangos} hoy={hoyEnColombia()} />
 
       <details className="rounded-xl border bg-card p-4">
         <summary className="cursor-pointer text-sm font-medium">Rangos de referencia</summary>

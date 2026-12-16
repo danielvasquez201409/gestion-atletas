@@ -16,6 +16,9 @@ const DEPORTES = [
   { nombre: "Trote", icono: Footprints, tipos: ["5k", "tecnico_trote"] },
 ] as const satisfies readonly { nombre: string; icono: unknown; tipos: readonly TipoTest[] }[];
 
+/** Ruta del análisis de video de cada test técnico que lo tiene. */
+const RUTA_VIDEO = { bikefit: "bikefit", tecnico_trote: "trote" } as const;
+
 /** Etiqueta de estado de un test: al día, por vencer, vencido o sin registrar. */
 export function InsigniaTest({ estado, className }: { estado: EstadoTest; className?: string }) {
   switch (estado.estado) {
@@ -91,14 +94,14 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     ) : (
                       <p className="text-xs text-muted-foreground">Todavía no hay un test registrado.</p>
                     )}
-                    {tipo === "bikefit" && (
+                    {(tipo === "bikefit" || tipo === "tecnico_trote") && (
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                        <Link href={`/atletas/${id}/bikefit`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit gap-1.5")}>
+                        <Link href={`/atletas/${id}/${RUTA_VIDEO[tipo]}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit gap-1.5")}>
                           <ScanLine aria-hidden />
                           Analizar video
                         </Link>
                         {t?.analisis && (
-                          <Link href={`/atletas/${id}/bikefit/${t.id}`} className="self-center text-sm text-primary hover:underline">
+                          <Link href={`/atletas/${id}/${RUTA_VIDEO[tipo]}/${t.id}`} className="self-center text-sm text-primary hover:underline">
                             Ver último análisis
                           </Link>
                         )}
@@ -131,8 +134,8 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     </p>
                     {resumenTest(t) && <p className="text-sm">{resumenTest(t)}</p>}
                     {t.notas && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{t.notas}</p>}
-                    {t.analisis && (
-                      <Link href={`/atletas/${id}/bikefit/${t.id}`} className="text-sm text-primary hover:underline">
+                    {t.analisis && (t.tipo === "bikefit" || t.tipo === "tecnico_trote") && (
+                      <Link href={`/atletas/${id}/${RUTA_VIDEO[t.tipo]}/${t.id}`} className="text-sm text-primary hover:underline">
                         Ver análisis{t.fotos?.length ? ` y fotos (${t.fotos.length})` : ""}
                       </Link>
                     )}

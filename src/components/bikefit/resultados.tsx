@@ -11,6 +11,18 @@ import {
   type ResumenFrontal,
   type ResumenLateral,
 } from "@/lib/bikefit";
+import {
+  AVISO_ALINEACION,
+  AVISO_CAIDA,
+  INFO_METRICA_TROTE,
+  METRICAS_TROTE,
+  NOMBRE_PISADA,
+  type LadoFrontalTrote,
+  type RangosTrote,
+  type ResumenTroteFrontal,
+  type ResumenTroteLateral,
+  type TipoPisada,
+} from "@/lib/trote";
 import { cn } from "@/lib/utils";
 
 const ESTILO: Record<Estado, { texto: string; clase: string }> = {
@@ -151,6 +163,160 @@ export function TablaFrontal({ resumen, anterior }: { resumen: ResumenFrontal; a
         Medido respecto a la línea cadera–tobillo, en % del largo de la pierna (rodilla–tobillo). Recorrido = cuánto se
         mueve la rodilla de lado a lado. Posición media positiva = rodilla hacia afuera; negativa = hacia adentro. Sin rango
         de referencia: lo interpretas tú. Graba de frente al atleta.
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Trote
+// ---------------------------------------------------------------------------
+
+const conUnidad = (v: number, unidad: string) => (unidad === "°" ? `${Math.round(v)}°` : `${Math.round(v)} ${unidad}`);
+
+/** Tabla de la vista lateral de trote. Con `anterior`, agrega la columna para comparar. */
+export function TablaTroteLateral({
+  resumen,
+  rangos,
+  anterior,
+}: {
+  resumen: ResumenTroteLateral;
+  rangos: RangosTrote;
+  anterior?: { fecha: string; resumen: ResumenTroteLateral };
+}) {
+  const total = resumen.pisadas.talon + resumen.pisadas.medio + resumen.pisadas.antepie;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        Pierna {resumen.lado} (la más cercana a la cámara) · {resumen.contactos} {resumen.contactos === 1 ? "apoyo" : "apoyos"}
+        {total > 0 &&
+          ` · pisada: ${(Object.keys(resumen.pisadas) as TipoPisada[])
+            .filter((k) => resumen.pisadas[k])
+            .map((k) => `${NOMBRE_PISADA[k].toLowerCase()} ${Math.round((100 * resumen.pisadas[k]) / total)} %`)
+            .join(", ")}`}
+      </p>
+      {resumen.contactos < 7 && (
+        <p className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          Se detectaron pocos apoyos (se recomiendan al menos 7). Analiza un tramo más largo; en la calle, graba varias pasadas.
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Medida</th>
+              <th className="py-1 pr-3 font-medium">Promedio</th>
+              <th className="py-1 pr-3 font-medium">Mín – máx</th>
+              <th className="py-1 pr-3 font-medium">Referencia</th>
+              <th className="py-1 pr-3 font-medium">Estado</th>
+              {anterior && <th className="py-1 font-medium">Antes ({anterior.fecha})</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {METRICAS_TROTE.map((m) => {
+              const v = resumen.metricas[m];
+              const r = rangos[m];
+              const u = INFO_METRICA_TROTE[m].unidad;
+              const antes = anterior?.resumen.metricas[m]?.promedio;
+              return (
+                <tr key={m}>
+                  <td className="py-2 pr-3" title={INFO_METRICA_TROTE[m].ayuda}>
+                    {INFO_METRICA_TROTE[m].nombre}
+                  </td>
+                  <td className="py-2 pr-3 font-semibold tabular-nums">{v ? conUnidad(v.promedio, u) : "—"}</td>
+                  <td className="py-2 pr-3 text-muted-foreground tabular-nums">
+                    {v && m !== "cadencia" ? `${Math.round(v.min)} – ${conUnidad(v.max, u)}` : "—"}
+                  </td>
+                  <td className="py-2 pr-3 text-muted-foreground tabular-nums">{r ? `${r.min} – ${conUnidad(r.max, u)}` : "—"}</td>
+                  <td className="py-2 pr-3">{v ? <Estado estado={v.estado} /> : <span className="text-xs text-muted-foreground">Sin datos</span>}</td>
+                  {anterior && (
+                    <td className="py-2 tabular-nums">
+                      {v && antes !== undefined ? (
+                        <>
+                          {conUnidad(antes, u)}{" "}
+                          <span className="text-xs text-muted-foreground">
+                            ({v.promedio - antes > 0 ? "+" : ""}
+                            {Math.round((v.promedio - antes) * 10) / 10})
+                          </span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Video en 2D: los ángulos pueden variar 3–6°. El contacto se detecta cuando el pie llega a la línea del piso; con
+        menos de 120 cuadros por segundo, el tiempo de contacto es aproximado. El tronco revísalo con «Medir ángulo».
+      </p>
+    </div>
+  );
+}
+
+/** Resultados de la vista frontal de trote: alineación del aterrizaje y caída de cadera. */
+export function TablaTroteFrontal({ resumen, anterior }: { resumen: ResumenTroteFrontal; anterior?: { fecha: string; resumen: ResumenTroteFrontal } }) {
+  const fila = (nombre: string, lado: "izquierda" | "derecha") => {
+    const v: LadoFrontalTrote | null = resumen[lado];
+    const a = anterior?.resumen[lado];
+    return (
+      <tr key={lado}>
+        <td className="py-2 pr-3">{nombre}</td>
+        <td className="py-2 pr-3 text-muted-foreground tabular-nums">{v ? v.apoyos : "—"}</td>
+        <td className="py-2 pr-3 font-semibold tabular-nums">
+          {v ? `${Math.round(v.alineacion)} %` : "—"}
+          {v && v.cruces > 0 && <span className="ml-1 text-xs font-normal text-amber-700 dark:text-amber-400">cruza {v.cruces}×</span>}
+        </td>
+        <td className="py-2 pr-3 font-semibold tabular-nums">{v && v.caida !== null ? `${v.caida}°` : "—"}</td>
+        {anterior && (
+          <td className="py-2 tabular-nums">
+            {a ? `${Math.round(a.alineacion)} % · ${a.caida !== null ? `${a.caida}°` : "—"}` : "—"}
+          </td>
+        )}
+      </tr>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Apoyo</th>
+              <th className="py-1 pr-3 font-medium">Pisadas</th>
+              <th className="py-1 pr-3 font-medium">Aterrizaje respecto al eje</th>
+              <th className="py-1 pr-3 font-medium">Caída de la cadera contraria</th>
+              {anterior && <th className="py-1 font-medium">Antes ({anterior.fecha})</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {fila("Pie izquierdo", "izquierda")}
+            {fila("Pie derecho", "derecha")}
+          </tbody>
+        </table>
+      </div>
+      {resumen.difCaida !== null && resumen.difCaida >= AVISO_CAIDA && (
+        <p className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          La cadera cae distinto según el apoyo: {resumen.difCaida}° de diferencia entre lados.
+        </p>
+      )}
+      {resumen.difAlineacion !== null && resumen.difAlineacion >= AVISO_ALINEACION && (
+        <p className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          Los pies aterrizan distinto respecto al eje: {resumen.difAlineacion} puntos de diferencia.
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Aterrizaje: dónde cae el tobillo respecto al eje central (punto medio entre caderas), en % del ancho de cadera: 0 % =
+        sobre el eje, 50 % = debajo de su propia cadera, negativo = cruza el eje. Caída de cadera: cuánto baja la cadera del
+        lado contrario durante el apoyo, respecto a la posición media de la pelvis. Sin rango de referencia: en 2D la
+        diferencia mínima confiable es de unos 3°.
       </p>
     </div>
   );

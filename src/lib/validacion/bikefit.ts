@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { METRICAS, MODALIDADES, RANGOS_INICIALES, type AnalisisGuardado, type Rangos } from "@/lib/bikefit";
+import { METRICAS_TROTE, RANGOS_TROTE_INICIALES, type AnalisisTrote, type RangosTrote } from "@/lib/trote";
 
 const grados = z.number().finite().min(0).max(180);
 
@@ -59,4 +60,60 @@ export function validarAnalisis(valor: unknown): AnalisisGuardado | null {
 /** Ruta de una foto dentro del espacio "analisis": <atleta>/<análisis>/<1-3>.jpg */
 export function rutaFotoValida(ruta: string, atletaId: string): boolean {
   return new RegExp(`^${atletaId}/[0-9a-f-]{36}/[1-3]\\.jpg$`).test(ruta);
+}
+
+// ---------------------------------------------------------------------------
+// Trote
+// ---------------------------------------------------------------------------
+
+const rangoAmplio = z
+  .object({ min: z.number().finite().min(-90).max(400), max: z.number().finite().min(-90).max(400) })
+  .refine((r) => r.min < r.max, "El mínimo debe ser menor que el máximo.")
+  .nullable();
+
+export const esquemaRangosTrote = z.object(
+  // Una medida nueva que no esté en los rangos guardados queda como solo informativa.
+  Object.fromEntries(METRICAS_TROTE.map((m) => [m, rangoAmplio.default(null)])) as Record<(typeof METRICAS_TROTE)[number], ReturnType<typeof rangoAmplio.default>>,
+);
+
+export function leerRangosTrote(guardado: unknown): RangosTrote {
+  const r = esquemaRangosTrote.safeParse(guardado);
+  return r.success ? (r.data as RangosTrote) : RANGOS_TROTE_INICIALES;
+}
+
+const ladoFrontalTrote = z
+  .object({ apoyos: z.number().int().min(0), alineacion: numero, cruces: z.number().int().min(0), caida: numero.nullable() })
+  .nullable();
+
+export const esquemaAnalisisTrote = z.union([
+  z.object({
+    version: z.literal(1),
+    deporte: z.literal("trote"),
+    vista: z.literal("lateral"),
+    rangos: esquemaRangosTrote,
+    resumen: z.object({
+      lado: z.enum(["izquierda", "derecha"]),
+      contactos: z.number().int().min(0),
+      metricas: z.object(Object.fromEntries(METRICAS_TROTE.map((m) => [m, metrica.optional()])) as Record<(typeof METRICAS_TROTE)[number], z.ZodOptional<typeof metrica>>),
+      pisadas: z.object({ talon: z.number().int().min(0), medio: z.number().int().min(0), antepie: z.number().int().min(0) }),
+      ejemplo: z.object({ contacto: numero, apoyo: numero, despegue: numero }).nullable(),
+    }),
+  }),
+  z.object({
+    version: z.literal(1),
+    deporte: z.literal("trote"),
+    vista: z.literal("frontal"),
+    resumen: z.object({
+      izquierda: ladoFrontalTrote,
+      derecha: ladoFrontalTrote,
+      difCaida: numero.nullable(),
+      difAlineacion: numero.nullable(),
+      ejemplo: z.object({ izquierda: numero.optional(), derecha: numero.optional() }),
+    }),
+  }),
+]);
+
+export function validarAnalisisTrote(valor: unknown): AnalisisTrote | null {
+  const r = esquemaAnalisisTrote.safeParse(valor);
+  return r.success ? (r.data as AnalisisTrote) : null;
 }

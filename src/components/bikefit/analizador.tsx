@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorFormulario } from "@/components/formulario/campos";
-import { TablaLateral, TablaFrontal } from "@/components/bikefit/resultados";
+import { TablaLateral, TablaFrontal, TablaTroteFrontal, TablaTroteLateral } from "@/components/bikefit/resultados";
 import {
   MODALIDADES,
   NOMBRE_MODALIDAD,
@@ -20,13 +20,61 @@ import {
   type Rangos,
   type Vista,
 } from "@/lib/bikefit";
-import { articulacionesVisibles, capturarFoto, cuadroMasCercano, dibujar, procesarVideo, type Medicion } from "@/lib/bikefit-video";
+import { articulacionesVisibles, capturarFoto, cuadroMasCercano, dibujar, procesarVideo, type Deporte, type Medicion } from "@/lib/bikefit-video";
+import {
+  resumirTroteFrontal,
+  resumirTroteLateral,
+  type AnalisisTrote,
+  type RangosTrote,
+  type ResumenTroteFrontal,
+  type ResumenTroteLateral,
+} from "@/lib/trote";
+import { guardarAnalisisTrote } from "@/app/(app)/atletas/[id]/trote/acciones";
 import { crearClienteNavegador } from "@/lib/supabase/navegador";
 import { guardarAnalisisBici } from "@/app/(app)/atletas/[id]/bikefit/acciones";
 import { cn } from "@/lib/utils";
 
-const FPS = 30;
-const MAX_SEGUNDOS = 30;
+/** Cuadros por segundo analizados, tramo máximo y tramo por defecto de cada deporte. */
+const AJUSTES: Record<Deporte, { fps: number; max: number; defecto: number; tramo: string }> = {
+  bici: { fps: 30, max: 30, defecto: 20, tramo: "pedaleo estable" },
+  // En trote el pie está en el piso 0,2–0,3 s: hacen falta más cuadros, y 10 s dan unas 28 pisadas.
+  trote: { fps: 60, max: 15, defecto: 10, tramo: "carrera estable" },
+};
+
+type ResumenUI =
+  | { tipo: "bici-lateral"; datos: ReturnType<typeof resumirLateral> }
+  | { tipo: "bici-frontal"; datos: ReturnType<typeof resumirFrontal> }
+  | { tipo: "trote-lateral"; datos: ResumenTroteLateral }
+  | { tipo: "trote-frontal"; datos: ResumenTroteFrontal };
+
+/** Momentos a los que se puede saltar en el video para revisar o tomar fotos. */
+function momentosDe(r: ResumenUI | null): { etiqueta: string; t: number }[] {
+  if (!r) return [];
+  switch (r.tipo) {
+    case "bici-lateral":
+      return r.datos.ejemplo ? [{ etiqueta: "Pedal abajo", t: r.datos.ejemplo.abajo }, { etiqueta: "Pedal arriba", t: r.datos.ejemplo.arriba }] : [];
+    case "trote-lateral":
+      return r.datos.ejemplo
+        ? [
+            { etiqueta: "Contacto", t: r.datos.ejemplo.contacto },
+            { etiqueta: "Apoyo medio", t: r.datos.ejemplo.apoyo },
+            { etiqueta: "Despegue", t: r.datos.ejemplo.despegue },
+          ]
+        : [];
+    case "trote-frontal":
+      return [
+        ...(r.datos.ejemplo.izquierda !== undefined ? [{ etiqueta: "Apoyo izquierdo", t: r.datos.ejemplo.izquierda }] : []),
+        ...(r.datos.ejemplo.derecha !== undefined ? [{ etiqueta: "Apoyo derecho", t: r.datos.ejemplo.derecha }] : []),
+      ];
+    default:
+      return [];
+  }
+}
+
+type PropsAnalizador = { atletaId: string; nombre: string; hoy: string } & (
+  | { deporte: "bici"; rangos: Rangos }
+  | { deporte: "trote"; rangos: RangosTrote }
+);
 type Modo = "ver" | "corregir" | "medir";
 type Foto = { blob: Blob; url: string; titulo: string };
 
@@ -68,7 +116,9 @@ function Opciones<T extends string>({
   );
 }
 
-export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string; nombre: string; rangos: Rangos; hoy: string }) {
+export function Analizador(props: PropsAnalizador) {
+  const { atletaId, nombre, hoy, deporte } = props;
+  const { fps: FPS, max: MAX_SEGUNDOS, defecto, tramo } = AJUSTES[deporte];
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cuadrosRef = useRef<Cuadro[]>([]);
@@ -104,12 +154,19 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
   useEffect(() => () => fotosRef.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
 
   const lado = useMemo(() => (analizado ? ladoVisible(cuadrosRef.current) : "izquierda"), [analizado, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const resumen = useMemo(() => {
+  const resumen = useMemo((): ResumenUI | null => {
     if (!analizado) return null;
+    const c = cuadrosRef.current;
+    if (props.deporte === "trote") {
+      return vista === "lateral"
+        ? { tipo: "trote-lateral", datos: resumirTroteLateral(c, props.rangos, lado) }
+        : { tipo: "trote-frontal", datos: resumirTroteFrontal(c) };
+    }
     return vista === "lateral"
-      ? { vista, datos: resumirLateral(cuadrosRef.current, rangos[modalidad], lado) }
-      : { vista, datos: resumirFrontal(cuadrosRef.current) };
-  }, [analizado, version, vista, modalidad, rangos, lado]); // eslint-disable-line react-hooks/exhaustive-deps
+      ? { tipo: "bici-lateral", datos: resumirLateral(c, props.rangos[modalidad], lado) }
+      : { tipo: "bici-frontal", datos: resumirFrontal(c) };
+  }, [analizado, version, vista, modalidad, props.deporte, props.rangos, lado]); // eslint-disable-line react-hooks/exhaustive-deps
+  const momentos = momentosDe(resumen);
 
   const opcionesDibujo = useCallback(
     (t: number) => {
@@ -119,11 +176,12 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
         cuadro: i >= 0 && Math.abs(lista[i].t - t) < 1 / FPS ? lista[i] : null,
         vista,
         lado,
+        deporte,
         recorrido: vista === "frontal" && analizado ? lista : undefined,
         medicion,
       };
     },
-    [analizado, vista, lado, medicion],
+    [analizado, vista, lado, medicion, deporte, FPS],
   );
 
   const redibujar = useCallback(() => {
@@ -169,7 +227,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
     const v = videoRef.current!;
     setTamano({ w: v.videoWidth, h: v.videoHeight, duracion: v.duration });
     setDesde(0);
-    setHasta(Math.min(v.duration, 20));
+    setHasta(Math.min(v.duration, defecto));
     v.playbackRate = velocidad;
   }
 
@@ -262,7 +320,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
     if (!pts) return;
     const radio = (30 * canvasRef.current!.width) / canvasRef.current!.getBoundingClientRect().width;
     let mejor = -1, distancia = radio;
-    for (const k of articulacionesVisibles(vista, lado)) {
+    for (const k of articulacionesVisibles(vista, lado, deporte)) {
       const d = Math.hypot(pts[k].x - p.x, pts[k].y - p.y);
       if (d < distancia) { distancia = d; mejor = k; }
     }
@@ -290,7 +348,8 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
   async function tomarFoto() {
     const v = videoRef.current;
     if (!v || fotos.length >= 3) return;
-    const titulo = `${nombre} · ${fecha} · ${vista === "lateral" ? NOMBRE_MODALIDAD[modalidad] : "Frontal"} · ${v.currentTime.toFixed(2)} s`;
+    const que = deporte === "trote" ? `Trote ${vista}` : vista === "lateral" ? NOMBRE_MODALIDAD[modalidad] : "Bici frontal";
+    const titulo = `${nombre} · ${fecha} · ${que} · ${v.currentTime.toFixed(2)} s`;
     const blob = await capturarFoto(v, opcionesDibujo(v.currentTime), titulo);
     setFotos((f) => [...f, { blob, url: URL.createObjectURL(blob), titulo }]);
   }
@@ -304,10 +363,21 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
 
   function guardar() {
     if (!resumen) return;
-    const analisis: AnalisisGuardado =
-      resumen.vista === "lateral"
-        ? { version: 1, vista: "lateral", modalidad, rangos: rangos[modalidad], resumen: resumen.datos as ReturnType<typeof resumirLateral> }
-        : { version: 1, vista: "frontal", resumen: resumen.datos as ReturnType<typeof resumirFrontal> };
+    let analisis: AnalisisGuardado | AnalisisTrote;
+    switch (resumen.tipo) {
+      case "bici-lateral":
+        analisis = { version: 1, vista: "lateral", modalidad, rangos: (props.rangos as Rangos)[modalidad], resumen: resumen.datos };
+        break;
+      case "bici-frontal":
+        analisis = { version: 1, vista: "frontal", resumen: resumen.datos };
+        break;
+      case "trote-lateral":
+        analisis = { version: 1, deporte: "trote", vista: "lateral", rangos: props.rangos as RangosTrote, resumen: resumen.datos };
+        break;
+      case "trote-frontal":
+        analisis = { version: 1, deporte: "trote", vista: "frontal", resumen: resumen.datos };
+        break;
+    }
     setErrorGuardar(null);
     iniciarGuardado(async () => {
       const id = crypto.randomUUID();
@@ -323,7 +393,8 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
         }
         rutas.push(ruta);
       }
-      const r = await guardarAnalisisBici(atletaId, { id, fecha, notas, analisis, fotos: rutas });
+      const datos = { id, fecha, notas, analisis, fotos: rutas };
+      const r = deporte === "trote" ? await guardarAnalisisTrote(atletaId, datos) : await guardarAnalisisBici(atletaId, datos);
       if (r?.error) setErrorGuardar(r.error);
     });
   }
@@ -357,7 +428,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
             alCambiar={(v) => { setVista(v); setMedicion([]); setVersion((x) => x + 1); }}
             opciones={[{ valor: "lateral", etiqueta: "Lateral" }, { valor: "frontal", etiqueta: "Frontal" }]}
           />
-          {vista === "lateral" && (
+          {deporte === "bici" && vista === "lateral" && (
             <Opciones
               nombre="Modalidad"
               valor={modalidad}
@@ -373,7 +444,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
         <div className="flex flex-col gap-3">
           <div
             className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-xl bg-black"
-            style={tamano ? { aspectRatio: `${tamano.w} / ${tamano.h}`, maxHeight: "70vh" } : { minHeight: 200 }}
+            style={tamano ? { aspectRatio: `${tamano.w} / ${tamano.h}`, width: `min(100%, calc(70vh * ${tamano.w / tamano.h}))` } : { minHeight: 200 }}
           >
             <video
               ref={videoRef}
@@ -487,8 +558,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
                   </Button>
                 )}
                 <p className="w-full text-xs text-muted-foreground">
-                  Se analizan {Math.max(0, duracionTramo).toFixed(1)} s (máximo {MAX_SEGUNDOS} s). Elige un tramo con pedaleo
-                  estable. La primera vez tarda más porque descarga el modelo.
+                  Se analizan {Math.max(0, duracionTramo).toFixed(1)} s (máximo {MAX_SEGUNDOS} s). Elige un tramo de {tramo}. La primera vez tarda más porque descarga el modelo.
                 </p>
                 <ErrorFormulario mensaje={errorAnalisis ?? undefined} />
               </div>
@@ -507,16 +577,11 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
                     ]}
                   />
                   <div className="flex flex-wrap gap-2 self-end">
-                    {resumen?.vista === "lateral" && "ejemplo" in resumen.datos && resumen.datos.ejemplo && (
-                      <>
-                        <Button type="button" variant="outline" size="sm" onClick={() => void irA((resumen.datos as ReturnType<typeof resumirLateral>).ejemplo!.abajo)}>
-                          Pedal abajo
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => void irA((resumen.datos as ReturnType<typeof resumirLateral>).ejemplo!.arriba)}>
-                          Pedal arriba
-                        </Button>
-                      </>
-                    )}
+                    {momentos.map((m) => (
+                      <Button key={m.etiqueta} type="button" variant="outline" size="sm" onClick={() => void irA(m.t)}>
+                        {m.etiqueta}
+                      </Button>
+                    ))}
                     <Button type="button" size="sm" className="gap-1.5" onClick={tomarFoto} disabled={fotos.length >= 3}>
                       <Camera aria-hidden />
                       Tomar foto ({fotos.length}/3)
@@ -552,11 +617,12 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
       {resumen && (
         <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
           <h2 className="text-lg font-semibold">Resultados</h2>
-          {resumen.vista === "lateral" ? (
-            <TablaLateral resumen={resumen.datos as ReturnType<typeof resumirLateral>} rangos={rangos[modalidad]} modalidad={modalidad} />
-          ) : (
-            <TablaFrontal resumen={resumen.datos as ReturnType<typeof resumirFrontal>} />
+          {resumen.tipo === "bici-lateral" && (
+            <TablaLateral resumen={resumen.datos} rangos={(props.rangos as Rangos)[modalidad]} modalidad={modalidad} />
           )}
+          {resumen.tipo === "bici-frontal" && <TablaFrontal resumen={resumen.datos} />}
+          {resumen.tipo === "trote-lateral" && <TablaTroteLateral resumen={resumen.datos} rangos={props.rangos as RangosTrote} />}
+          {resumen.tipo === "trote-frontal" && <TablaTroteFrontal resumen={resumen.datos} />}
 
           {fotos.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-3">
@@ -596,7 +662,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
                 maxLength={3000}
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
-                placeholder="Ej.: Subir sillín 5 mm. Revisar calas del pie izquierdo."
+                placeholder={deporte === "trote" ? "Ej.: Subir la cadencia un 5 %. Trabajar la estabilidad de cadera." : "Ej.: Subir sillín 5 mm. Revisar calas del pie izquierdo."}
               />
             </div>
           </div>
@@ -605,7 +671,7 @@ export function Analizador({ atletaId, nombre, rangos, hoy }: { atletaId: string
             {guardando ? "Guardando…" : "Guardar en la ficha"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Se guarda como test de bikefit con los resultados, tus notas y las fotos. El video no se guarda.
+            Se guarda como test {deporte === "trote" ? "técnico de trote" : "de bikefit"} con los resultados, tus notas y las fotos. El video no se guarda.
           </p>
         </div>
       )}

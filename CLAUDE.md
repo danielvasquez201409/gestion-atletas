@@ -80,3 +80,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Cálculos puros en `src/lib/bikefit.ts` (ángulos, pedaladas, resumen lateral y frontal, rangos de partida), con pruebas. Validación en `src/lib/validacion/bikefit.ts`.
 - Se guarda como test `bikefit` con `analisis` (jsonb) y hasta 3 `fotos` en el espacio privado de Storage `analisis` (`<atleta>/<test>/<n>.jpg`). Borrar el test o el atleta borra sus fotos. Las copias diarias no incluyen las fotos.
 - Rangos editables en `rangos_bikefit` (una fila); sin fila se usan `RANGOS_INICIALES`. Solo modalidades ruta y tri larga distancia (decisión del entrenador).
+
+## Análisis de video de trote
+
+- Ficha → Tests → Técnica de trote → Analizar video (`/atletas/[id]/trote`). Usa el mismo componente `Analizador` que la bici (`deporte="trote"`: 60 cuadros/s, tramo de hasta 15 s). Vistas lateral y frontal; en cinta o en la calle con la cámara quieta.
+- Cálculos puros en `src/lib/trote.ts`, con pruebas: pisadas (pie en la línea del piso), cadencia, rodilla y tibia al contacto, rodilla en apoyo, codo; informativas: pisada, sobrezancada, cadera al despegue, tiempo de contacto. Frontal: aterrizaje respecto al eje central (% del ancho de cadera, negativo = cruza) y caída de la cadera contraria. El tronco lo mide el entrenador con «Medir ángulo» (decisión suya).
+- Se guarda como test `tecnico_trote` (`analisis` con `deporte: "trote"`, fotos igual que bici). Rangos en `rangos_trote`; una medida que falte en los rangos guardados queda informativa. Cadencia de referencia 175–185.
