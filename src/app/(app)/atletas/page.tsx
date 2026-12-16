@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Plus, Search, Send } from "lucide-react";
+import { ChevronRight, Plus, Search, Send, Timer } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,11 @@ export default function Atletas({ searchParams }: PageProps<"/atletas">) {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Atletas</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link href="/atletas/tests" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "gap-1.5")}>
+            <Timer aria-hidden />
+            Tests
+          </Link>
           <Link href="/atletas/invitaciones" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "gap-1.5")}>
             <Send aria-hidden />
             Invitar

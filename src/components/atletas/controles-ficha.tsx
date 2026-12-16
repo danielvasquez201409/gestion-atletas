@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Campo, ErrorFormulario, Selector } from "@/components/formulario/campos";
 import { MEDIDAS, TIPOS_MEDIDA } from "@/lib/medidas";
 import { ESTADOS_LESION } from "@/lib/opciones";
+import { TESTS, TIPOS_TEST, esTecnico, esTipoTest, type TipoTest } from "@/lib/tests";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/validacion/formulario";
 
 type AccionFormulario = (previo: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
@@ -224,5 +225,93 @@ export function FormularioLesion({ accion }: { accion: AccionFormulario }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Registrar un test: los campos cambian según el tipo (CSS, FTP, 5 km o técnico). */
+export function FormularioTest({ accion, hoy }: { accion: AccionFormulario; hoy: string }) {
+  const { estado, enviar, enviando, e, v, clave } = useFormulario(accion);
+  // El tipo elegido vive dentro del formulario (con su key): tras guardar, React reinicia el
+  // formulario y el selector vuelve a CSS, así que los campos también deben volver a CSS.
+  return (
+    <form action={enviar} key={clave} className="flex flex-col gap-3" noValidate>
+      <CamposTest hoy={hoy} e={e} v={v} />
+      <ErrorFormulario mensaje={estado.error} />
+      <BotonGuardarTest enviando={enviando} />
+    </form>
+  );
+}
+
+function BotonGuardarTest({ enviando }: { enviando: boolean }) {
+  return (
+    <Button type="submit" disabled={enviando} className="w-fit">
+      {enviando ? "Guardando…" : "Guardar test"}
+    </Button>
+  );
+}
+
+function CamposTest({
+  hoy,
+  e,
+  v,
+}: {
+  hoy: string;
+  e: (campo: string) => string | undefined;
+  v: (campo: string, porDefecto?: string) => string;
+}) {
+  const inicial = v("tipo", "css");
+  const [tipo, setTipo] = useState<TipoTest>(esTipoTest(inicial) ? inicial : "css");
+  const tecnico = esTecnico(tipo);
+
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo etiqueta="Test" htmlFor="test-tipo" error={e("tipo")}>
+          <Selector
+            id="test-tipo"
+            name="tipo"
+            value={tipo}
+            onChange={(ev) => esTipoTest(ev.target.value) && setTipo(ev.target.value)}
+            opciones={TIPOS_TEST.map((t) => ({ valor: t, etiqueta: `${TESTS[t].deporte}: ${TESTS[t].etiqueta}` }))}
+          />
+        </Campo>
+        <Campo etiqueta="Fecha del test" htmlFor="test-fecha" error={e("fecha")}>
+          <Input id="test-fecha" name="fecha" type="date" max={hoy} defaultValue={v("fecha", hoy)} />
+        </Campo>
+      </div>
+      <p className="text-xs text-muted-foreground">{TESTS[tipo].ayuda}</p>
+
+      {tipo === "css" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo etiqueta="Tiempo 400 m" htmlFor="test-400" error={e("tiempo_400")} ayuda="Como 6:40">
+            <Input id="test-400" name="tiempo_400" inputMode="numeric" defaultValue={v("tiempo_400")} aria-invalid={e("tiempo_400") ? true : undefined} />
+          </Campo>
+          <Campo etiqueta="Tiempo 200 m" htmlFor="test-200" error={e("tiempo_200")} ayuda="Como 3:10">
+            <Input id="test-200" name="tiempo_200" inputMode="numeric" defaultValue={v("tiempo_200")} aria-invalid={e("tiempo_200") ? true : undefined} />
+          </Campo>
+        </div>
+      )}
+      {tipo === "ftp" && (
+        <Campo etiqueta="Potencia media de 20 min (W)" htmlFor="test-p20" error={e("potencia_20")} ayuda="Como 250" className="sm:max-w-xs">
+          <Input id="test-p20" name="potencia_20" inputMode="numeric" defaultValue={v("potencia_20")} aria-invalid={e("potencia_20") ? true : undefined} />
+        </Campo>
+      )}
+      {tipo === "5k" && (
+        <Campo etiqueta="Tiempo de 5 km" htmlFor="test-5k" error={e("tiempo_5k")} ayuda="Como 22:30" className="sm:max-w-xs">
+          <Input id="test-5k" name="tiempo_5k" inputMode="numeric" defaultValue={v("tiempo_5k")} aria-invalid={e("tiempo_5k") ? true : undefined} />
+        </Campo>
+      )}
+      <Campo etiqueta={tecnico ? "Anotaciones" : "Notas (opcional)"} htmlFor="test-notas" error={e("notas")}>
+        <Textarea
+          id="test-notas"
+          name="notas"
+          rows={tecnico ? 5 : 2}
+          maxLength={4000}
+          defaultValue={v("notas")}
+          aria-invalid={e("notas") ? true : undefined}
+          placeholder={tipo === "bikefit" ? "Altura y retroceso del sillín, alcance, calas, observaciones del pedaleo…" : undefined}
+        />
+      </Campo>
+    </>
   );
 }

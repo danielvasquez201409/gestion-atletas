@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { TIPOS_MEDIDA, leerMedida, leerRitmo, type TipoMedida } from "@/lib/medidas";
-import { validarTestCss } from "@/lib/zonas";
+import { TIPOS_MEDIDA, leerMedida, type TipoMedida } from "@/lib/medidas";
 import { ESTADOS_LESION, SEXOS } from "@/lib/opciones";
 import { partesFecha } from "@/lib/fechas";
 import { erroresDe, textoONulo } from "./formulario";
@@ -102,24 +101,6 @@ export function validarMedida(
   const r = leerMedida(tipo, valores.valor ?? "");
   if (!r.ok) return { ok: false, errores: { valor: r.error } };
   return { ok: true, datos: { tipo, valor: r.valor, fecha } };
-}
-
-/** Test de velocidad crítica de nado desde la ficha: tiempos de 400 m y 200 m (m:ss) y fecha. */
-export function validarTestCssFormulario(
-  valores: Record<string, string>,
-): ResultadoValidacion<{ tipo: "ritmo_umbral_natacion"; valor: number; fecha: string }> {
-  const errores: Record<string, string> = {};
-  const t400 = leerRitmo(valores.tiempo_400 ?? "");
-  const t200 = leerRitmo(valores.tiempo_200 ?? "");
-  if (t400 === null) errores.tiempo_400 = "Escribe minutos:segundos, por ejemplo 6:40.";
-  if (t200 === null) errores.tiempo_200 = "Escribe minutos:segundos, por ejemplo 3:10.";
-  const fecha = (valores.fecha ?? "").trim();
-  if (!fecha || !fechaValida(fecha)) errores.fecha = "Indica una fecha válida.";
-  if (Object.keys(errores).length || t400 === null || t200 === null) return { ok: false, errores };
-
-  const r = validarTestCss(t400, t200);
-  if (!r.ok) return { ok: false, errores: { tiempo_400: r.error } };
-  return { ok: true, datos: { tipo: "ritmo_umbral_natacion", valor: r.css, fecha } };
 }
 
 export const esquemaObjetivo = z.object({

@@ -568,6 +568,67 @@ export type Database = {
           },
         ]
       }
+      test_atleta: {
+        Row: {
+          atleta_id: string
+          creado_en: string
+          fecha: string
+          id: string
+          medida_id: string | null
+          notas: string | null
+          potencia_20: number | null
+          resultado: number | null
+          tiempo_200: number | null
+          tiempo_400: number | null
+          tiempo_5k: number | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          atleta_id: string
+          creado_en?: string
+          fecha?: string
+          id?: string
+          medida_id?: string | null
+          notas?: string | null
+          potencia_20?: number | null
+          resultado?: number | null
+          tiempo_200?: number | null
+          tiempo_400?: number | null
+          tiempo_5k?: number | null
+          tipo: string
+        }
+        Update: {
+          atleta_id?: string
+          creado_en?: string
+          fecha?: string
+          id?: string
+          medida_id?: string | null
+          notas?: string | null
+          potencia_20?: number | null
+          resultado?: number | null
+          tiempo_200?: number | null
+          tiempo_400?: number | null
+          tiempo_5k?: number | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_atleta_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_atleta_medida_id_fkey"
+            columns: ["medida_id"]
+            isOneToOne: false
+            referencedRelation: "medida_atleta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

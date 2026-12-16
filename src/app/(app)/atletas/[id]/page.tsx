@@ -19,6 +19,8 @@ import {
 } from "@/components/atletas/controles-ficha";
 import { obtenerFicha, resumenParaBorrar, type Ficha, type Medida } from "@/lib/datos/atletas";
 import { BorrarAtleta } from "@/components/atletas/borrar-atleta";
+import { SeccionTests } from "@/components/atletas/seccion-tests";
+import { testsDeAtleta } from "@/lib/datos/tests";
 import { cobrosDeAtleta } from "@/lib/datos/cobros";
 import { ControlEstadoAtleta } from "@/components/pagos/controles-pagos";
 import { SeccionPagos } from "@/components/pagos/seccion-pagos";
@@ -65,7 +67,12 @@ async function Contenido({
   searchParams: PageProps<"/atletas/[id]">["searchParams"];
 }) {
   const [{ id }, consulta] = await Promise.all([params, searchParams]);
-  const [ficha, cobros, resumen] = await Promise.all([obtenerFicha(id), cobrosDeAtleta(id), resumenParaBorrar(id)]);
+  const [ficha, cobros, resumen, tests] = await Promise.all([
+    obtenerFicha(id),
+    cobrosDeAtleta(id),
+    resumenParaBorrar(id),
+    testsDeAtleta(id),
+  ]);
   if (!ficha || !cobros) notFound();
   const hoy = hoyEnColombia();
   const { atleta } = ficha;
@@ -89,6 +96,7 @@ async function Contenido({
       <SeccionPagos atletaId={atleta.id} fechaBaseCobro={atleta.fecha_base_cobro} cobros={cobros} hoy={hoy} />
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <ZonasEntrenamiento id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
+      <SeccionTests id={atleta.id} tests={tests} hoy={hoy} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
       <Carreras id={atleta.id} carreras={ficha.carreras} />
       <HistorialSemanal semanas={ficha.semanas} hoy={hoy} />

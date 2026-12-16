@@ -11,11 +11,12 @@ import {
   validarAtleta,
   validarCon,
   validarMedida,
-  validarTestCssFormulario,
 } from "@/lib/validacion/atleta";
 import { valoresDe, type EstadoFormulario } from "@/lib/validacion/formulario";
 import { ESTADOS_LESION } from "@/lib/opciones";
 import { nombreCoincide } from "@/lib/borrado";
+import { guardarTest } from "@/lib/datos/tests";
+import { hoyEnColombia } from "@/lib/fechas";
 
 const ERROR_GUARDAR = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 
@@ -115,21 +116,41 @@ export async function registrarMedida(
 }
 
 /** Test de velocidad crítica de nado: calcula la CSS y la guarda como ritmo umbral de natación. */
+/** Test de velocidad crítica desde las zonas de natación: se guarda como test y como ritmo umbral. */
 export async function registrarTestCss(
+  atletaId: string,
+  previo: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  formData.set("tipo", "css");
+  return registrarTest(atletaId, previo, formData);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (CSS, FTP, 5 km y técnicos)
+// ---------------------------------------------------------------------------
+
+export async function registrarTest(
   atletaId: string,
   _previo: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
   exigirId(atletaId);
-  const valores = valoresDe(formData);
-  const r = validarTestCssFormulario(valores);
-  if (!r.ok) return { errores: r.errores, valores };
-
   const supabase = await clienteConSesion();
-  const { error } = await supabase.from("medida_atleta").insert({ ...r.datos, atleta_id: atletaId });
-  if (error) return { error: ERROR_GUARDAR, valores };
+  const r = await guardarTest(supabase, atletaId, valoresDe(formData), hoyEnColombia());
+  if (r.ok) refresh();
+  return r;
+}
+
+/** Borra un test y, si lo creó, su valor en el historial de umbrales. */
+export async function eliminarTest(id: string) {
+  exigirId(id);
+  const supabase = await clienteConSesion();
+  const { data: test } = await supabase.from("test_atleta").select("medida_id").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("test_atleta").delete().eq("id", id);
+  if (error) throw new Error(ERROR_GUARDAR);
+  if (test?.medida_id) await supabase.from("medida_atleta").delete().eq("id", test.medida_id);
   refresh();
-  return { ok: true };
 }
 
 export async function eliminarMedida(id: string) {

@@ -133,7 +133,7 @@ export function ZonasEntrenamiento({ id, medidas, hoy }: { id: string; medidas: 
             <summary className="cursor-pointer text-sm font-medium">Registrar test de velocidad crítica (CSS)</summary>
             <p className="mt-2 mb-3 text-xs text-muted-foreground">
               400 m y 200 m a máximo esfuerzo sostenido, con descanso completo entre ambos. CSS = (tiempo 400 −
-              tiempo 200) ÷ 2. Se guarda como ritmo umbral de natación.
+              tiempo 200) ÷ 2. Se guarda como ritmo umbral de natación y en Tests.
             </p>
             <FormularioTestCss accion={registrarTestCss.bind(null, id)} hoy={hoy} />
           </details>

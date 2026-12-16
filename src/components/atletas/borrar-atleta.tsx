@@ -35,6 +35,7 @@ export function BorrarAtleta({
       `${plural(resumen.pagos, "pago", "pagos")} por ${formatearCOP(resumen.totalPagado)}, que también salen de los totales del negocio`,
     resumen.carreras > 0 && plural(resumen.carreras, "carrera con sus resultados", "carreras con sus resultados"),
     resumen.semanas > 0 && plural(resumen.semanas, "semana del control semanal", "semanas del control semanal"),
+    resumen.tests > 0 && plural(resumen.tests, "test", "tests"),
     resumen.medidas > 0 && plural(resumen.medidas, "registro de medidas y umbrales", "registros de medidas y umbrales"),
   ].filter((p): p is string => Boolean(p));
 

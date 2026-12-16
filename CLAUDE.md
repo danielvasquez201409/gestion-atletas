@@ -61,3 +61,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Atletas → Invitar: el entrenador crea un enlace `/registro/<token>` (un solo uso, 7 días). En la base solo va la huella sha256 del token (`src/lib/invitaciones.ts`), así que el enlace se muestra una sola vez.
 - `/registro/<token>` es la única ruta pública (`esRutaPublica` en `src/lib/sesion.ts`, usada por `proxy.ts`). Usa `crearClientePublico()` (rol anon, sin cookies) y solo llama a las funciones `invitacion_vigente` y `responder_invitacion`.
 - Las respuestas se validan al enviarlas (`validarRegistro`) y otra vez al aceptarlas: `leerRespuestas` → `respuestasAValores` llenan el formulario "Nuevo atleta" para revisarlas. Crear la ficha usa `insertarAtletaNuevo` (`src/lib/datos/crear-atleta.ts`), igual que "Nuevo atleta".
+
+## Tests del atleta
+
+- Tipos, vigencia (8 semanas CSS, FTP y 5 km; 20 semanas los técnicos), cálculos y validación en `src/lib/tests.ts` (funciones puras, con pruebas).
+- Guardar un test de CSS o FTP crea también el umbral en `medida_atleta` con la fecha del test (`guardarTest` en `src/lib/datos/tests.ts`); borrar el test borra ese umbral.
+- Sección "Tests" en la ficha (`src/components/atletas/seccion-tests.tsx`) y vista general en `/atletas/tests`.
