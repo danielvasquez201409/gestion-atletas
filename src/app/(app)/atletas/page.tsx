@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronRight, Plus, Search, Send } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { InsigniaEstado } from "@/components/atletas/insignia-estado";
 import { listarAtletas, type FiltroEstado } from "@/lib/datos/atletas";
+import { contarRegistrosPorRevisar } from "@/lib/datos/invitaciones";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Atletas" };
@@ -22,11 +23,20 @@ export default function Atletas({ searchParams }: PageProps<"/atletas">) {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Atletas</h1>
-        <Link href="/atletas/nuevo" className={cn(buttonVariants({ size: "lg" }), "gap-1.5")}>
-          <Plus aria-hidden />
-          Nuevo atleta
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/atletas/invitaciones" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "gap-1.5")}>
+            <Send aria-hidden />
+            Invitar
+          </Link>
+          <Link href="/atletas/nuevo" className={cn(buttonVariants({ size: "lg" }), "gap-1.5")}>
+            <Plus aria-hidden />
+            Nuevo atleta
+          </Link>
+        </div>
       </div>
+      <Suspense fallback={null}>
+        <AvisoRegistros />
+      </Suspense>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando atletas…</p>}>
         <ListaAtletas searchParams={searchParams} />
       </Suspense>
@@ -113,5 +123,20 @@ async function ListaAtletas({ searchParams }: { searchParams: PageProps<"/atleta
         {atletas.length} {atletas.length === 1 ? "atleta" : "atletas"}
       </p>
     </>
+  );
+}
+
+/** Aviso cuando hay registros de atletas esperando revisión. */
+async function AvisoRegistros() {
+  const cantidad = await contarRegistrosPorRevisar();
+  if (!cantidad) return null;
+  return (
+    <Link
+      href="/atletas/invitaciones"
+      className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm font-medium hover:bg-primary/10"
+    >
+      {cantidad === 1 ? "1 atleta llenó su registro" : `${cantidad} atletas llenaron su registro`}: revísalo y crea su ficha
+      <ChevronRight className="size-4 shrink-0" aria-hidden />
+    </Link>
   );
 }

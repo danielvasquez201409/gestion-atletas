@@ -54,3 +54,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Tarea diaria de GitHub Actions: `pg_dump` de `public` y `privado`, cifrado AES-256, restauración de prueba en un Postgres 17 vacío y comparación de filas; las copias van a la rama `copias` (últimas 30).
 - Tras una migración que agregue extensiones o dependa de algo de Supabase fuera de `public`/`privado`, revisar `scripts/imitacion-supabase.sql` de ese repositorio, o la prueba diaria fallará.
 - Restaurar: `RESTAURAR.md` de ese repositorio.
+
+## Registro del atleta con enlace
+
+- Atletas → Invitar: el entrenador crea un enlace `/registro/<token>` (un solo uso, 7 días). En la base solo va la huella sha256 del token (`src/lib/invitaciones.ts`), así que el enlace se muestra una sola vez.
+- `/registro/<token>` es la única ruta pública (`esRutaPublica` en `src/lib/sesion.ts`, usada por `proxy.ts`). Usa `crearClientePublico()` (rol anon, sin cookies) y solo llama a las funciones `invitacion_vigente` y `responder_invitacion`.
+- Las respuestas se validan al enviarlas (`validarRegistro`) y otra vez al aceptarlas: `leerRespuestas` → `respuestasAValores` llenan el formulario "Nuevo atleta" para revisarlas. Crear la ficha usa `insertarAtletaNuevo` (`src/lib/datos/crear-atleta.ts`), igual que "Nuevo atleta".

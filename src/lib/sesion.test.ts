@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MS_INACTIVIDAD, sesionVencidaPorInactividad } from "./sesion";
+import { MS_INACTIVIDAD, esRutaPublica, sesionVencidaPorInactividad } from "./sesion";
 
 describe("sesionVencidaPorInactividad", () => {
   const ahora = 1_800_000_000_000;
@@ -18,5 +18,17 @@ describe("sesionVencidaPorInactividad", () => {
 
   it("no vence con actividad reciente", () => {
     expect(sesionVencidaPorInactividad(ahora - 60_000, ahora)).toBe(false);
+  });
+});
+
+describe("rutas públicas", () => {
+  it("solo el registro con token es público", () => {
+    expect(esRutaPublica("/registro/abcDEF_123-xyz")).toBe(true);
+    expect(esRutaPublica("/registro/abc/")).toBe(true);
+    expect(esRutaPublica("/registro")).toBe(false);
+    expect(esRutaPublica("/registro/")).toBe(false);
+    expect(esRutaPublica("/registro/abc/otra")).toBe(false);
+    expect(esRutaPublica("/atletas")).toBe(false);
+    expect(esRutaPublica("/registroX/abc")).toBe(false);
   });
 });

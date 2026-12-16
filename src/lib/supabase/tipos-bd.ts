@@ -216,6 +216,51 @@ export type Database = {
           },
         ]
       }
+      invitacion: {
+        Row: {
+          atleta_id: string | null
+          creada_en: string
+          estado: string
+          id: string
+          nombre: string | null
+          respondida_en: string | null
+          respuestas: Json | null
+          token_hash: string
+          vence_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          atleta_id?: string | null
+          creada_en?: string
+          estado?: string
+          id?: string
+          nombre?: string | null
+          respondida_en?: string | null
+          respuestas?: Json | null
+          token_hash: string
+          vence_en: string
+        }
+        Update: {
+          atleta_id?: string | null
+          creada_en?: string
+          estado?: string
+          id?: string
+          nombre?: string | null
+          respondida_en?: string | null
+          respuestas?: Json | null
+          token_hash?: string
+          vence_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitacion_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesion: {
         Row: {
           atleta_id: string
@@ -528,7 +573,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      invitacion_vigente: {
+        Args: { p_token: string }
+        Returns: {
+          nombre: string
+          vence_en: string
+        }[]
+      }
+      responder_invitacion: {
+        Args: { p_respuestas: Json; p_token: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

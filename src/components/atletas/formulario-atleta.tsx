@@ -19,15 +19,20 @@ type Props = {
   /** Fecha de hoy en Colombia, para sugerir la fecha de inicio al crear. */
   hoy: string;
   urlCancelar: string;
+  /** Valores para llenar el formulario de creación (por ejemplo, un registro del atleta). */
+  valoresIniciales?: Record<string, string>;
+  /** Texto del botón de guardar al crear. */
+  textoCrear?: string;
 };
 
-export function FormularioAtleta({ accion, atleta, hoy, urlCancelar }: Props) {
+export function FormularioAtleta({ accion, atleta, hoy, urlCancelar, valoresIniciales, textoCrear = "Crear atleta" }: Props) {
   const [estado, enviar, enviando] = useActionState(accion, ESTADO_INICIAL);
   const creando = !atleta;
 
   // Tras un error, React limpia el formulario: se vuelve a llenar con lo que se escribió.
   const v = (campo: keyof Atleta | string): string => {
     if (estado.valores && campo in estado.valores) return estado.valores[campo];
+    if (!estado.valores && valoresIniciales && campo in valoresIniciales) return valoresIniciales[campo];
     const actual = atleta?.[campo as keyof Atleta];
     if (actual === null || actual === undefined) return "";
     return String(actual);
@@ -36,7 +41,11 @@ export function FormularioAtleta({ accion, atleta, hoy, urlCancelar }: Props) {
   const invalido = (campo: string) => (e(campo) ? true : undefined);
 
   const [autorizado, setAutorizado] = useState(
-    estado.valores ? estado.valores.autorizacion_datos === "on" : Boolean(atleta?.autorizacion_datos),
+    estado.valores
+      ? estado.valores.autorizacion_datos === "on"
+      : valoresIniciales
+        ? valoresIniciales.autorizacion_datos === "on"
+        : Boolean(atleta?.autorizacion_datos),
   );
 
   return (
@@ -171,7 +180,7 @@ export function FormularioAtleta({ accion, atleta, hoy, urlCancelar }: Props) {
           Cancelar
         </Link>
         <Button type="submit" size="lg" disabled={enviando}>
-          {enviando ? "Guardando…" : creando ? "Crear atleta" : "Guardar cambios"}
+          {enviando ? "Guardando…" : creando ? textoCrear : "Guardar cambios"}
         </Button>
       </div>
     </form>

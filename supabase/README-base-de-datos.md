@@ -10,6 +10,7 @@ Proyecto de Supabase: `nivbuozrrdcbdnzprexj` (región São Paulo).
 | `migrations/*_reglas_de_acceso.sql` | RLS: solo el entrenador con sesión iniciada ve o cambia datos. Quien no inició sesión no tiene permisos. |
 | `migrations/*_acceso_sin_verificacion_dos_pasos.sql` | Quita la exigencia de verificación en dos pasos: basta con correo y contraseña del usuario registrado como entrenador. |
 | `migrations/*_segmento_carrera_inicial.sql` | Agrega el primer tramo a pie (`carrera_inicial`) para duatlón (running, ciclismo, running) y acuatlón (atletismo, natación, atletismo). |
+| `migrations/*_invitaciones_registro.sql` | Tabla `invitacion` para el registro del atleta con enlace personal. Se guarda solo la huella sha256 del token. Sin sesión no hay permisos sobre la tabla: solo las funciones `invitacion_vigente` y `responder_invitacion` (un solo uso, 7 días). |
 
 Aplicar migraciones nuevas al proyecto (PowerShell, desde la carpeta del proyecto):
 

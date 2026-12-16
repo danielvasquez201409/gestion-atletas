@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
-import { COOKIE_ACTIVIDAD, RUTA_INGRESAR, sesionVencidaPorInactividad } from "@/lib/sesion";
+import { COOKIE_ACTIVIDAD, RUTA_INGRESAR, esRutaPublica, sesionVencidaPorInactividad } from "@/lib/sesion";
 
 /**
  * Se ejecuta antes de cada página:
@@ -10,8 +10,12 @@ import { COOKIE_ACTIVIDAD, RUTA_INGRESAR, sesionVencidaPorInactividad } from "@/
  *  3. Más de 30 min sin actividad → cierra la sesión y vuelve a /ingresar.
  *  4. Con sesión no se vuelve a /ingresar.
  * Es la primera barrera; la segunda son las reglas RLS de la base de datos.
+ * Excepción: /registro/<token>, el formulario público que llena el atleta.
  */
 export async function proxy(request: NextRequest) {
+  // Páginas públicas (registro del atleta con su enlace): sin sesión ni control de inactividad.
+  if (esRutaPublica(request.nextUrl.pathname)) return NextResponse.next({ request });
+
   let respuesta = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

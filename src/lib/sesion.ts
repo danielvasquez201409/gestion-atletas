@@ -10,6 +10,11 @@ export const COOKIE_ACTIVIDAD = "ultima_actividad";
 /** Pantalla de ingreso (sin menú). */
 export const RUTA_INGRESAR = "/ingresar";
 
+/** Rutas públicas: el registro del atleta con su enlace personal (/registro/<token>). */
+export function esRutaPublica(ruta: string): boolean {
+  return /^\/registro\/[^/]+\/?$/.test(ruta);
+}
+
 /** ¿Se superó el tiempo de inactividad? Sin marca registrada se considera activa. */
 export function sesionVencidaPorInactividad(ultimaActividad: number | null, ahora: number): boolean {
   if (ultimaActividad === null || !Number.isFinite(ultimaActividad)) return false;

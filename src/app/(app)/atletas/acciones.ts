@@ -4,30 +4,19 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { clienteConSesion } from "@/lib/datos/sesion";
 import { esIdValido } from "@/lib/datos/atletas";
-import { crearFilasQueFaltan } from "@/lib/datos/semanas";
-import { hoyEnColombia } from "@/lib/fechas";
+import { insertarAtletaNuevo } from "@/lib/datos/crear-atleta";
 import {
   esquemaLesion,
   esquemaObjetivo,
   validarAtleta,
   validarCon,
   validarMedida,
-  validarMedidasIniciales,
   validarTestCssFormulario,
 } from "@/lib/validacion/atleta";
 import { valoresDe, type EstadoFormulario } from "@/lib/validacion/formulario";
 import { ESTADOS_LESION } from "@/lib/opciones";
 
 const ERROR_GUARDAR = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
-
-/** Da fila en el control semanal de esta semana. Si falla, se crea la próxima vez que se abra la app. */
-async function prepararSemana(supabase: Awaited<ReturnType<typeof clienteConSesion>>) {
-  try {
-    await crearFilasQueFaltan(supabase, hoyEnColombia());
-  } catch {
-    // No bloquea el guardado del atleta.
-  }
-}
 
 function exigirId(id: string) {
   if (!esIdValido(id)) throw new Error("Identificador inválido.");
@@ -39,36 +28,11 @@ function exigirId(id: string) {
 
 export async function crearAtleta(_previo: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const valores = valoresDe(formData);
-  const atleta = validarAtleta(valores);
-  const medidas = validarMedidasIniciales(valores);
-  if (!atleta.ok || !medidas.ok) {
-    return {
-      errores: { ...(atleta.ok ? {} : atleta.errores), ...(medidas.ok ? {} : medidas.errores) },
-      valores,
-    };
-  }
-
   const supabase = await clienteConSesion();
-  const { data, error } = await supabase
-    .from("atleta")
-    .insert({ ...atleta.datos, fecha_base_cobro: atleta.datos.fecha_inicio })
-    .select("id")
-    .single();
-  if (error || !data) return { error: ERROR_GUARDAR, valores };
-  await prepararSemana(supabase);
-
-  if (medidas.datos.length) {
-    const hoy = hoyEnColombia();
-    const { error: errorMedidas } = await supabase
-      .from("medida_atleta")
-      .insert(medidas.datos.map((m) => ({ ...m, atleta_id: data.id, fecha: hoy })));
-    if (errorMedidas) {
-      // El atleta ya quedó creado: llevar a su ficha para completar las medidas allí.
-      redirect(`/atletas/${data.id}?aviso=medidas`);
-    }
-  }
-
-  redirect(`/atletas/${data.id}`);
+  const r = await insertarAtletaNuevo(supabase, valores);
+  if ("estado" in r) return r.estado;
+  // Si fallaron las medidas, el atleta ya quedó creado: se completan desde su ficha.
+  redirect(r.fallaronMedidas ? `/atletas/${r.id}?aviso=medidas` : `/atletas/${r.id}`);
 }
 
 export async function actualizarAtleta(
