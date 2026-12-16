@@ -1,5 +1,6 @@
 import Image from "next/image";
 import fotoPortada from "@/imagenes/triatleta-salida-natacion.jpg";
+import { NombreMarca, SimboloCaiman } from "@/components/logo";
 
 /**
  * Diseño de las pantallas de acceso, sin menú.
@@ -20,7 +21,10 @@ export default function LayoutAcceso({ children }: LayoutProps<"/">) {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-6 text-white md:p-10">
-          <p className="text-xs font-medium tracking-widest text-white/80 uppercase">Entrenos con Dani</p>
+          <div className="flex items-center gap-2">
+            <SimboloCaiman className="h-7 w-auto md:h-9" />
+            <NombreMarca className="text-lg md:text-xl" />
+          </div>
           <p className="mt-1 text-2xl font-semibold tracking-tight md:text-4xl">Gestión de atletas</p>
           <p className="mt-2 hidden max-w-sm text-sm text-white/85 md:block">
             Fichas, carreras, control semanal y pagos de tus atletas en un solo lugar.

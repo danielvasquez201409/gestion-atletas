@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0b0f1a"/>
-  <!-- Natación, ciclismo y carrera -->
-  <circle cx="18" cy="32" r="11" fill="#38bdf8" stroke="#ffffff" stroke-width="3"/>
-  <circle cx="32" cy="32" r="11" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
-  <circle cx="46" cy="32" r="11" fill="#0b0f1a" stroke="#ffffff" stroke-width="3"/>
+  <!-- AnfibioX: caimán asomando la cabeza sobre el agua -->
+  <rect width="64" height="64" rx="14" fill="#0d111b"/>
+  <g transform="translate(5 14) scale(0.27)">
+    <g fill="#0f60fa">
+      <path d="M8 70 L14 59 L20 70 Z M26 70 L32 57 L38 70 Z M44 70 L50 55 L56 70 Z"/>
+      <path d="M60 70 C60 58 67 51 77 50 C81 40 95 38 100 47 C113 51 135 53 160 55 C168 51 177 52 181 57 C185 61 187 66 187 70 Z"/>
+    </g>
+    <circle cx="89" cy="47" r="7" fill="#ffffff"/>
+    <ellipse cx="89.5" cy="47" rx="2" ry="5" fill="#0d111b"/>
+    <path d="M4 84 q12 -9 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#12b2f4" stroke-width="10" stroke-linecap="round"/>
+  </g>
 </svg>

@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Gestión de atletas",
-    template: "%s · Gestión de atletas",
+    default: "AnfibioX · Gestión de atletas",
+    template: "%s · AnfibioX",
   },
-  description: "Herramienta de gestión de atletas del entrenador.",
+  description: "AnfibioX: gestión de atletas de triatlón, running, ciclismo y natación.",
   // Herramienta privada: que no la indexen los buscadores.
   robots: { index: false, follow: false },
 };
