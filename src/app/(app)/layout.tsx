@@ -24,7 +24,7 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
       </header>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-8 bg-sidebar px-4 py-6 md:flex">
-          <Logo className="px-2" />
+          <Logo />
           {/* La navegación lee la ruta actual: en rutas dinámicas debe ir en Suspense (Cache Components). */}
           <Suspense>
             <NavegacionLateral />

@@ -22,7 +22,7 @@ export default function LayoutAcceso({ children }: LayoutProps<"/">) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-6 text-white md:p-10">
           <div className="flex items-center gap-2">
-            <SimboloCaiman className="h-7 w-auto md:h-9" />
+            <SimboloCaiman className="h-10 md:h-12" />
             <NombreMarca className="text-lg md:text-xl" />
           </div>
           <p className="mt-1 text-2xl font-semibold tracking-tight md:text-4xl">Gestión de atletas</p>

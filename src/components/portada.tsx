@@ -21,7 +21,7 @@ export function Portada({ children }: { children?: ReactNode }) {
       />
       <div className="flex min-h-56 flex-col justify-end gap-1 p-5 text-white md:min-h-80 md:p-8">
         <div className="flex items-center gap-2">
-          <SimboloCaiman className="h-6 w-auto" />
+          <SimboloCaiman className="h-8" />
           <NombreMarca className="text-base" />
         </div>
         <p className="text-2xl font-bold tracking-tight md:text-4xl">Gestión de atletas</p>
