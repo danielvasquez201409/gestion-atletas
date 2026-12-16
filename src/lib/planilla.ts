@@ -103,6 +103,7 @@ function enviar(hoja, casilla, valor, anterior) {
   if (nombre === "") return null;
   const marcar = valor !== "";
   let resultado;
+  let detalle = "";
   try {
     const respuesta = UrlFetchApp.fetch(ANFIBIOX.url + "/rest/v1/rpc/planilla_marcar", {
       method: "post",
@@ -117,12 +118,23 @@ function enviar(hoja, casilla, valor, anterior) {
       }),
       muteHttpExceptions: true,
     });
-    resultado = respuesta.getResponseCode() === 200 ? JSON.parse(respuesta.getContentText()) : "error";
+    if (respuesta.getResponseCode() === 200) {
+      resultado = JSON.parse(respuesta.getContentText());
+    } else {
+      resultado = "error";
+      detalle = "HTTP " + respuesta.getResponseCode() + ": " + respuesta.getContentText().slice(0, 200);
+    }
   } catch (err) {
     resultado = "error";
+    detalle = String(err && err.message ? err.message : err).slice(0, 200);
   }
   if (resultado === "ok") casilla.clearNote();
-  else casilla.setNote("AnfibioX: " + (ANFIBIOX.motivos[resultado] || "No se pudo conectar con la app. Vuelve a escribir el valor más tarde."));
+  else
+    casilla.setNote(
+      "AnfibioX: " +
+        (ANFIBIOX.motivos[resultado] || "No se pudo conectar con la app. Vuelve a escribir el valor más tarde.") +
+        (detalle ? "\\n(" + detalle + ")" : ""),
+    );
   return resultado;
 }
 
