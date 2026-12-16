@@ -634,12 +634,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      estado_planilla: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          creada_en: string
+          ultimo_uso: string
+        }[]
+      }
+      guardar_clave_planilla: { Args: { p_hash: string }; Returns: undefined }
       invitacion_vigente: {
         Args: { p_token: string }
         Returns: {
           nombre: string
           vence_en: string
         }[]
+      }
+      planilla_marcar: {
+        Args: {
+          p_campo: string
+          p_clave: string
+          p_marcar: boolean
+          p_nombre: string
+          p_valor: string
+        }
+        Returns: string
       }
       responder_invitacion: {
         Args: { p_respuestas: Json; p_token: string }

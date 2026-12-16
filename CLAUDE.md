@@ -67,3 +67,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Tipos, vigencia (8 semanas CSS, FTP y 5 km; 20 semanas los técnicos), cálculos y validación en `src/lib/tests.ts` (funciones puras, con pruebas).
 - Guardar un test de CSS o FTP crea también el umbral en `medida_atleta` con la fecha del test (`guardarTest` en `src/lib/datos/tests.ts`); borrar el test borra ese umbral.
 - Sección "Tests" en la ficha (`src/components/atletas/seccion-tests.tsx`) y vista general en `/atletas/tests`.
+
+## Planilla de seguimiento (Google Sheets)
+
+- Semana → Conectar planilla (`/semana/planilla`) genera un script de Google (`scriptPlanilla` en `src/lib/planilla.ts`) con una clave propia; en la base solo va su huella (`privado.planilla`). Generar otra invalida la anterior.
+- El script llama a `public.planilla_marcar` (rol anon, autorizado por la clave): "retro" → analizada, "plan" → planeada, casilla vacía → desmarca. La semana sale del día escrito (`privado.fecha_de_casilla`); el atleta, del nombre de la columna B (exacto o por inicios de palabra, uno solo).
+- Si una migración cambia `semana_control` o `atleta`, revisar esa función.

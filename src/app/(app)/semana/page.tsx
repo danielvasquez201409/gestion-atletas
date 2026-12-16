@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sheet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FilaSemana } from "@/components/semana/fila-semana";
@@ -16,7 +16,13 @@ export const metadata: Metadata = { title: "Semana" };
 export default function Semana({ searchParams }: PageProps<"/semana">) {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold tracking-tight">Control semanal</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">Control semanal</h1>
+        <Link href="/semana/planilla" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+          <Sheet aria-hidden />
+          Conectar planilla
+        </Link>
+      </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando la semana…</p>}>
         <Contenido searchParams={searchParams} />
       </Suspense>
