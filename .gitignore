@@ -45,3 +45,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Copiado de node_modules por scripts/copiar-mediapipe.mjs
+/public/mediapipe/

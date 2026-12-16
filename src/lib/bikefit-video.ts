@@ -1,0 +1,250 @@
+/**
+ * Parte del análisis de bici que corre en el navegador: carga MediaPipe, recorre el video
+ * cuadro por cuadro y dibuja el esqueleto con los ángulos. El video nunca sale del equipo.
+ * Solo se importa desde componentes cliente.
+ */
+import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import { PUNTOS, angulo, inclinacion, type Cuadro, type Lado, type Punto, type Vista } from "@/lib/bikefit";
+
+/** Modelo oficial de Google (se descarga una vez y el navegador lo guarda en caché). */
+const MODELO =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task";
+
+let detector: Promise<PoseLandmarker> | null = null;
+
+/** Crea (una sola vez) el detector de pose, con GPU si se puede. */
+export function obtenerDetector(): Promise<PoseLandmarker> {
+  detector ??= (async () => {
+    const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
+    const archivos = await FilesetResolver.forVisionTasks("/mediapipe");
+    const opciones = (delegate: "GPU" | "CPU") => ({
+      baseOptions: { modelAssetPath: MODELO, delegate },
+      runningMode: "VIDEO" as const,
+      numPoses: 1,
+      minPoseDetectionConfidence: 0.5,
+      minPosePresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    });
+    try {
+      return await PoseLandmarker.createFromOptions(archivos, opciones("GPU"));
+    } catch {
+      return await PoseLandmarker.createFromOptions(archivos, opciones("CPU"));
+    }
+  })();
+  detector.catch(() => {
+    detector = null;
+  });
+  return detector;
+}
+
+// En modo VIDEO, MediaPipe exige tiempos siempre crecientes, también entre análisis distintos.
+let ultimoTiempo = 0;
+
+function irA(video: HTMLVideoElement, t: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (Math.abs(video.currentTime - t) < 1e-4) return resolve();
+    video.addEventListener("seeked", () => resolve(), { once: true });
+    video.currentTime = t;
+  });
+}
+
+/**
+ * Recorre el tramo [desde, hasta] del video a `fps` cuadros por segundo y detecta los puntos
+ * del cuerpo en cada uno. Devuelve los puntos en píxeles del video.
+ */
+export async function procesarVideo(
+  video: HTMLVideoElement,
+  { desde, hasta, fps = 30 }: { desde: number; hasta: number; fps?: number },
+  alAvanzar: (fraccion: number) => void,
+  cancelado: () => boolean,
+): Promise<Cuadro[]> {
+  const det = await obtenerDetector();
+  video.pause();
+  const ancho = video.videoWidth, alto = video.videoHeight;
+  const total = Math.max(1, Math.floor((hasta - desde) * fps) + 1);
+  const cuadros: Cuadro[] = [];
+  for (let i = 0; i < total; i++) {
+    if (cancelado()) break;
+    const t = Math.min(hasta, desde + i / fps);
+    await irA(video, t);
+    ultimoTiempo += 1000 / fps;
+    const r = det.detectForVideo(video, ultimoTiempo);
+    const lm = r.landmarks[0];
+    cuadros.push({
+      t,
+      puntos: lm ? lm.map((p) => ({ x: p.x * ancho, y: p.y * alto, visible: p.visibility ?? 1 })) : null,
+    });
+    if (i % 5 === 0) alAvanzar(i / total);
+  }
+  alAvanzar(1);
+  return cuadros;
+}
+
+/** Índice del cuadro analizado más cercano al tiempo t (los cuadros están ordenados). */
+export function cuadroMasCercano(cuadros: Cuadro[], t: number): number {
+  let lo = 0, hi = cuadros.length - 1;
+  if (hi < 0) return -1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cuadros[mid].t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(cuadros[lo - 1].t - t) < Math.abs(cuadros[lo].t - t)) return lo - 1;
+  return lo;
+}
+
+// ---------------------------------------------------------------------------
+// Dibujo
+// ---------------------------------------------------------------------------
+
+export type Medicion = Punto[];
+
+const COLOR = { linea: "#22d3ee", punto: "#f8fafc", texto: "#fde047", frontal: "#f472b6", medida: "#a3e635" };
+
+/** Articulaciones que se dibujan (y se pueden corregir) según la vista. */
+export function articulacionesVisibles(vista: Vista, lado: Lado): number[] {
+  if (vista === "lateral") {
+    const i = PUNTOS[lado];
+    return [i.hombro, i.codo, i.muneca, i.cadera, i.rodilla, i.tobillo, i.talon, i.pie];
+  }
+  return (["izquierda", "derecha"] as const).flatMap((l) => [PUNTOS[l].cadera, PUNTOS[l].rodilla, PUNTOS[l].tobillo]);
+}
+
+function etiqueta(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, escala: number) {
+  ctx.font = `bold ${Math.round(16 * escala)}px system-ui, sans-serif`;
+  const w = ctx.measureText(texto).width;
+  ctx.fillStyle = "rgba(0,0,0,0.65)";
+  ctx.fillRect(x - 4 * escala, y - 16 * escala, w + 8 * escala, 21 * escala);
+  ctx.fillStyle = COLOR.texto;
+  ctx.fillText(texto, x, y);
+}
+
+/**
+ * Dibuja sobre el contexto (del tamaño del video) el esqueleto del cuadro, los ángulos,
+ * el recorrido de las rodillas (frontal) y la medición manual.
+ */
+export function dibujar(
+  ctx: CanvasRenderingContext2D,
+  { cuadro, vista, lado, recorrido, medicion }: {
+    cuadro: Cuadro | null;
+    vista: Vista;
+    lado: Lado;
+    recorrido?: Cuadro[];
+    medicion?: Medicion;
+  },
+) {
+  const escala = Math.max(1, ctx.canvas.width / 1280);
+  ctx.lineCap = "round";
+
+  if (vista === "frontal" && recorrido) {
+    for (const l of ["izquierda", "derecha"] as const) {
+      ctx.strokeStyle = COLOR.frontal;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 2 * escala;
+      ctx.beginPath();
+      let primero = true;
+      for (const c of recorrido) {
+        const p = c.puntos?.[PUNTOS[l].rodilla];
+        if (!p || p.visible < 0.5) continue;
+        if (primero) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+        primero = false;
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  const pts = cuadro?.puntos;
+  if (pts) {
+    const seg = (a: number, b: number, color = COLOR.linea, dash: number[] = []) => {
+      const p = pts[a], q = pts[b];
+      if (!p || !q) return;
+      ctx.setLineDash(dash.map((d) => d * escala));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4 * escala;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    if (vista === "lateral") {
+      const i = PUNTOS[lado];
+      seg(i.muneca, i.codo); seg(i.codo, i.hombro); seg(i.hombro, i.cadera);
+      seg(i.cadera, i.rodilla); seg(i.rodilla, i.tobillo); seg(i.tobillo, i.talon); seg(i.talon, i.pie); seg(i.tobillo, i.pie);
+      const p = (k: keyof typeof i) => pts[i[k]];
+      const d = 14 * escala;
+      etiqueta(ctx, `${Math.round(180 - angulo(p("cadera"), p("rodilla"), p("tobillo")))}°`, p("rodilla").x + d, p("rodilla").y, escala);
+      etiqueta(ctx, `${Math.round(angulo(p("hombro"), p("cadera"), p("rodilla")))}°`, p("cadera").x + d, p("cadera").y + 2 * d, escala);
+      etiqueta(ctx, `${Math.round(angulo(p("codo"), p("hombro"), p("cadera")))}°`, p("hombro").x + d, p("hombro").y - d, escala);
+      etiqueta(ctx, `tronco ${Math.round(inclinacion(p("cadera"), p("hombro")))}°`, p("cadera").x - 9 * d, p("cadera").y - d, escala);
+      etiqueta(ctx, `${Math.round(angulo(p("rodilla"), p("tobillo"), p("pie")))}°`, p("tobillo").x + d, p("tobillo").y + d, escala);
+    } else {
+      for (const l of ["izquierda", "derecha"] as const) {
+        const i = PUNTOS[l];
+        seg(i.cadera, i.tobillo, "rgba(255,255,255,0.6)", [8, 8]);
+        seg(i.cadera, i.rodilla);
+        seg(i.rodilla, i.tobillo);
+      }
+      seg(PUNTOS.izquierda.cadera, PUNTOS.derecha.cadera);
+    }
+
+    for (const idx of articulacionesVisibles(vista, lado)) {
+      const p = pts[idx];
+      if (!p) continue;
+      ctx.fillStyle = p.visible >= 0.5 ? COLOR.punto : "#f87171";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2 * escala;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 6 * escala, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  if (medicion?.length) {
+    ctx.strokeStyle = COLOR.medida;
+    ctx.fillStyle = COLOR.medida;
+    ctx.lineWidth = 3 * escala;
+    ctx.beginPath();
+    medicion.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+    for (const p of medicion) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5 * escala, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (medicion.length === 3) {
+      const [a, b, c] = medicion;
+      etiqueta(ctx, `${Math.round(angulo(a, b, c) * 10) / 10}°`, b.x + 14 * escala, b.y - 14 * escala, escala);
+    }
+  }
+}
+
+/** Foto fija: el cuadro actual del video con el dibujo encima, en JPEG (máx. 1280 px de ancho). */
+export async function capturarFoto(
+  video: HTMLVideoElement,
+  opciones: Parameters<typeof dibujar>[1],
+  titulo: string,
+): Promise<Blob> {
+  const factor = Math.min(1, 1280 / video.videoWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(video.videoWidth * factor);
+  canvas.height = Math.round(video.videoHeight * factor);
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.scale(factor, factor);
+  dibujar(ctx, opciones);
+  ctx.restore();
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(0, 0, ctx.measureText(titulo).width + 20, 30);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(titulo, 10, 21);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo crear la foto."))), "image/jpeg", 0.85),
+  );
+}

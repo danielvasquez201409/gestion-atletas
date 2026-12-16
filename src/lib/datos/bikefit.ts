@@ -1,0 +1,65 @@
+import "server-only";
+import { clienteConSesion } from "./sesion";
+import { esIdValido } from "./atletas";
+import type { AnalisisGuardado, Rangos } from "@/lib/bikefit";
+import { leerRangos, validarAnalisis } from "@/lib/validacion/bikefit";
+
+/** Rangos de referencia del entrenador (o los de partida si nunca los cambió). */
+export async function rangosBikefit(): Promise<Rangos> {
+  const supabase = await clienteConSesion();
+  const { data } = await supabase.from("rangos_bikefit").select("rangos").eq("id", 1).maybeSingle();
+  return leerRangos(data?.rangos ?? null);
+}
+
+/** Nombre del atleta, o null si no existe. */
+export async function nombreDeAtleta(id: string): Promise<string | null> {
+  if (!esIdValido(id)) return null;
+  const supabase = await clienteConSesion();
+  const { data } = await supabase.from("atleta").select("nombre").eq("id", id).maybeSingle();
+  return data?.nombre ?? null;
+}
+
+export type AnalisisBici = {
+  id: string;
+  fecha: string;
+  notas: string | null;
+  analisis: AnalisisGuardado;
+  fotos: { url: string; ruta: string }[];
+  anterior: { fecha: string; analisis: AnalisisGuardado } | null;
+};
+
+/** Un análisis guardado, con enlaces temporales a sus fotos y el anterior de la misma vista. */
+export async function analisisBici(atletaId: string, testId: string): Promise<AnalisisBici | null> {
+  if (!esIdValido(atletaId) || !esIdValido(testId)) return null;
+  const supabase = await clienteConSesion();
+  const { data: tests } = await supabase
+    .from("test_atleta")
+    .select("id, fecha, notas, analisis, fotos, creado_en")
+    .eq("atleta_id", atletaId)
+    .eq("tipo", "bikefit")
+    .not("analisis", "is", null)
+    .order("fecha", { ascending: false })
+    .order("creado_en", { ascending: false });
+  const lista = (tests ?? []).flatMap((t) => {
+    const a = validarAnalisis(t.analisis);
+    return a ? [{ ...t, analisis: a }] : [];
+  });
+  const i = lista.findIndex((t) => t.id === testId);
+  if (i < 0) return null;
+  const actual = lista[i];
+  const previo = lista.slice(i + 1).find((t) => t.analisis.vista === actual.analisis.vista);
+
+  let fotos: AnalisisBici["fotos"] = [];
+  if (actual.fotos?.length) {
+    const { data } = await supabase.storage.from("analisis").createSignedUrls(actual.fotos, 60 * 60);
+    fotos = (data ?? []).flatMap((f) => (f.signedUrl && f.path ? [{ url: f.signedUrl, ruta: f.path }] : []));
+  }
+  return {
+    id: actual.id,
+    fecha: actual.fecha,
+    notas: actual.notas,
+    analisis: actual.analisis,
+    fotos,
+    anterior: previo ? { fecha: previo.fecha, analisis: previo.analisis } : null,
+  };
+}

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "copiar:mediapipe": "node scripts/copiar-mediapipe.mjs",
+    "predev": "node scripts/copiar-mediapipe.mjs",
+    "prebuild": "node scripts/copiar-mediapipe.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -13,6 +16,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",

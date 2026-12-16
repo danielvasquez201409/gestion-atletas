@@ -90,8 +90,17 @@ export async function borrarAtleta(id: string, nombreEscrito: string) {
   const supabase = await clienteConSesion();
   const { data: atleta } = await supabase.from("atleta").select("nombre").eq("id", id).maybeSingle();
   if (!atleta || !nombreCoincide(nombreEscrito, atleta.nombre)) throw new Error("El nombre no coincide.");
+  const { data: conFotos } = await supabase.from("test_atleta").select("fotos").eq("atleta_id", id).not("fotos", "is", null);
   const { error } = await supabase.from("atleta").delete().eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
+  await borrarFotos(conFotos?.flatMap((t) => t.fotos ?? []) ?? []);
+}
+
+/** Borra fotos de análisis del espacio "analisis" (si falla, quedan huérfanas pero no se ven en la app). */
+async function borrarFotos(rutas: string[]) {
+  if (!rutas.length) return;
+  const supabase = await clienteConSesion();
+  await supabase.storage.from("analisis").remove(rutas);
 }
 
 // ---------------------------------------------------------------------------
@@ -146,10 +155,11 @@ export async function registrarTest(
 export async function eliminarTest(id: string) {
   exigirId(id);
   const supabase = await clienteConSesion();
-  const { data: test } = await supabase.from("test_atleta").select("medida_id").eq("id", id).maybeSingle();
+  const { data: test } = await supabase.from("test_atleta").select("medida_id, fotos").eq("id", id).maybeSingle();
   const { error } = await supabase.from("test_atleta").delete().eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
   if (test?.medida_id) await supabase.from("medida_atleta").delete().eq("id", test.medida_id);
+  await borrarFotos(test?.fotos ?? []);
   refresh();
 }
 

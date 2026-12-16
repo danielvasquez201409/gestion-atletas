@@ -73,3 +73,10 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Semana → Conectar planilla (`/semana/planilla`) genera un script de Google (`scriptPlanilla` en `src/lib/planilla.ts`) con una clave propia; en la base solo va su huella (`privado.planilla`). Generar otra invalida la anterior.
 - El script llama a `public.planilla_marcar` (rol anon, autorizado por la clave): "retro" → analizada, "plan" → planeada, casilla vacía → desmarca. La semana sale del día escrito (`privado.fecha_de_casilla`); el atleta, del nombre de la columna B (exacto o por inicios de palabra, uno solo).
 - Si una migración cambia `semana_control` o `atleta`, revisar esa función.
+
+## Análisis de video de bici (bikefit)
+
+- Ficha → Tests → Bikefit → Analizar video (`/atletas/[id]/bikefit`). El video se analiza en el navegador con MediaPipe Pose (`src/lib/bikefit-video.ts`) y nunca se sube. Los archivos WebAssembly se copian a `public/mediapipe` (ignorado en git) con `scripts/copiar-mediapipe.mjs` antes de dev y build; el modelo se descarga de Google.
+- Cálculos puros en `src/lib/bikefit.ts` (ángulos, pedaladas, resumen lateral y frontal, rangos de partida), con pruebas. Validación en `src/lib/validacion/bikefit.ts`.
+- Se guarda como test `bikefit` con `analisis` (jsonb) y hasta 3 `fotos` en el espacio privado de Storage `analisis` (`<atleta>/<test>/<n>.jpg`). Borrar el test o el atleta borra sus fotos. Las copias diarias no incluyen las fotos.
+- Rangos editables en `rangos_bikefit` (una fila); sin fila se usan `RANGOS_INICIALES`. Solo modalidades ruta y tri larga distancia (decisión del entrenador).

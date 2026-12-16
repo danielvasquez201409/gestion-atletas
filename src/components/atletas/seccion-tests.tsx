@@ -1,4 +1,6 @@
-import { Bike, Footprints, Trash2, Waves } from "lucide-react";
+import Link from "next/link";
+import { Bike, Footprints, ScanLine, Trash2, Waves } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BotonAccion, FormularioTest } from "@/components/atletas/controles-ficha";
@@ -89,6 +91,19 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     ) : (
                       <p className="text-xs text-muted-foreground">Todavía no hay un test registrado.</p>
                     )}
+                    {tipo === "bikefit" && (
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                        <Link href={`/atletas/${id}/bikefit`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit gap-1.5")}>
+                          <ScanLine aria-hidden />
+                          Analizar video
+                        </Link>
+                        {t?.analisis && (
+                          <Link href={`/atletas/${id}/bikefit/${t.id}`} className="self-center text-sm text-primary hover:underline">
+                            Ver último análisis
+                          </Link>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -116,6 +131,11 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     </p>
                     {resumenTest(t) && <p className="text-sm">{resumenTest(t)}</p>}
                     {t.notas && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{t.notas}</p>}
+                    {t.analisis && (
+                      <Link href={`/atletas/${id}/bikefit/${t.id}`} className="text-sm text-primary hover:underline">
+                        Ver análisis{t.fotos?.length ? ` y fotos (${t.fotos.length})` : ""}
+                      </Link>
+                    )}
                   </div>
                   <BotonAccion
                     variant="ghost"

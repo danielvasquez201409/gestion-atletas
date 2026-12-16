@@ -490,6 +490,25 @@ export type Database = {
           },
         ]
       }
+      rangos_bikefit: {
+        Row: {
+          actualizado_en: string
+          id: number
+          rangos: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          id?: number
+          rangos: NonNullable<Json>
+        }
+        Update: {
+          actualizado_en?: string
+          id?: number
+          rangos?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       semana_control: {
         Row: {
           analizada: boolean
@@ -570,9 +589,11 @@ export type Database = {
       }
       test_atleta: {
         Row: {
+          analisis: Json | null
           atleta_id: string
           creado_en: string
           fecha: string
+          fotos: string[] | null
           id: string
           medida_id: string | null
           notas: string | null
@@ -585,9 +606,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          analisis?: Json | null
           atleta_id: string
           creado_en?: string
           fecha?: string
+          fotos?: string[] | null
           id?: string
           medida_id?: string | null
           notas?: string | null
@@ -599,9 +622,11 @@ export type Database = {
           tipo: string
         }
         Update: {
+          analisis?: Json | null
           atleta_id?: string
           creado_en?: string
           fecha?: string
+          fotos?: string[] | null
           id?: string
           medida_id?: string | null
           notas?: string | null
