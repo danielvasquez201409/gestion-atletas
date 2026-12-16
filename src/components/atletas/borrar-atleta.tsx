@@ -32,7 +32,7 @@ export function BorrarAtleta({
 
   const perdidas = [
     resumen.pagos > 0 &&
-      `${plural(resumen.pagos, "pago", "pagos")} por ${formatearCOP(resumen.totalPagado)}, que también salen de los totales del negocio`,
+      `${plural(resumen.pagos, "pago", "pagos")} por ${formatearCOP(resumen.totalPagado)}, que también ${resumen.pagos === 1 ? "sale" : "salen"} de los totales del negocio`,
     resumen.carreras > 0 && plural(resumen.carreras, "carrera con sus resultados", "carreras con sus resultados"),
     resumen.semanas > 0 && plural(resumen.semanas, "semana del control semanal", "semanas del control semanal"),
     resumen.tests > 0 && plural(resumen.tests, "test", "tests"),

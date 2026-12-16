@@ -35,9 +35,10 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
         </aside>
         <main
           className={cn(
-            "mx-auto w-full max-w-5xl flex-1 px-4 pt-6 md:px-8 md:pb-8",
-            // Espacio para que la barra inferior del celular (y el sello de Netlify) no tape el final.
-            HAY_SELLO_NETLIFY ? "pb-40" : "pb-24",
+            "mx-auto w-full max-w-5xl flex-1 px-4 pt-6 md:px-8",
+            // Espacio para que la barra inferior del celular y el sello de Netlify (unos 63 px, abajo
+            // a la derecha, también en computador) no tapen los botones del final de la página.
+            HAY_SELLO_NETLIFY ? "pb-40 md:pb-24" : "pb-24 md:pb-8",
           )}
         >
           {children}
