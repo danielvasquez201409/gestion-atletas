@@ -60,7 +60,8 @@ describe("apoyos", () => {
 });
 
 describe("trote lateral", () => {
-  const r = resumirTroteLateral(trotarLateral(), RANGOS_TROTE_INICIALES);
+  const cuadros = trotarLateral();
+  const r = resumirTroteLateral(cuadros, RANGOS_TROTE_INICIALES);
 
   it("cuenta los apoyos y calcula la cadencia", () => {
     expect(r.lado).toBe("izquierda");
@@ -78,6 +79,14 @@ describe("trote lateral", () => {
     expect(r.metricas.tiempo_contacto!.promedio).toBeLessThan(320);
     expect(r.metricas.rodilla_apoyo!.promedio).toBeGreaterThan(r.metricas.rodilla_contacto!.promedio);
     expect(r.ejemplo).not.toBeNull();
+  });
+
+  it("el apoyo medio es cuando la cadera pasa sobre el tobillo, entre contacto y despegue", () => {
+    const e = r.ejemplo!;
+    expect(e.apoyo).toBeGreaterThan(e.contacto);
+    expect(e.apoyo).toBeLessThan(e.despegue);
+    const c = cuadros.find((x) => x.t === e.apoyo)!;
+    expect(Math.abs(c.puntos![27].x - c.puntos![23].x)).toBeLessThan(5);
   });
 });
 

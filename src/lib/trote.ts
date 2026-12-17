@@ -127,7 +127,7 @@ export type ResumenTroteLateral = {
   contactos: number;
   metricas: Partial<Record<MetricaTrote, ResultadoMetrica>>;
   pisadas: Record<TipoPisada, number>;
-  /** Tiempos (s) de un apoyo típico: contacto, apoyo medio y despegue. */
+  /** Tiempos (s) de un apoyo típico: contacto, apoyo medio (cadera sobre el tobillo) y despegue. */
   ejemplo: { contacto: number; apoyo: number; despegue: number } | null;
 };
 
@@ -184,14 +184,20 @@ export function resumirTroteLateral(cuadros: Cuadro[], rangos: RangosTrote, lado
         valores.sobrezancada.push((100 * direccion * (ic[i.talon].x - ic[i.cadera].x)) / largoPierna);
       }
     }
-    let maxFlex = NaN, iMax = a.inicio;
+    // Rodilla en apoyo: la flexión máxima. Apoyo medio (para ver en el video): el cuadro en que la
+    // cadera pasa por encima del tobillo; si no se ve, el de flexión máxima.
+    let maxFlex = NaN, iMax = a.inicio, iMedio = -1, menor = Infinity;
     for (let k = a.inicio; k <= a.fin; k++) {
       const p = pts(cuadros[k]);
       const f = p ? flexion(p) : NaN;
       if (Number.isFinite(f) && !(f <= maxFlex)) { maxFlex = f; iMax = k; }
+      if (p && visibles(p[i.cadera], p[i.tobillo])) {
+        const d = Math.abs(p[i.tobillo].x - p[i.cadera].x);
+        if (d < menor) { menor = d; iMedio = k; }
+      }
     }
     valores.rodilla_apoyo.push(maxFlex);
-    apoyosMedios.push(iMax);
+    apoyosMedios.push(iMedio >= 0 ? iMedio : iMax);
     const to = pts(cuadros[a.fin]);
     if (to && visibles(to[i.cadera], to[i.rodilla])) {
       valores.cadera_despegue.push(deg(Math.atan2(-direccion * (to[i.rodilla].x - to[i.cadera].x), to[i.rodilla].y - to[i.cadera].y)));
