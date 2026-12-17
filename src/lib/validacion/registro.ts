@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TIPOS_MEDIDA, leerMedida, type TipoMedida } from "@/lib/medidas";
+import { FC_ANTERIOR, TIPOS_MEDIDA, leerMedida, type TipoMedida } from "@/lib/medidas";
 import { DISCIPLINAS, SEXOS } from "@/lib/opciones";
 import { partesFecha } from "@/lib/fechas";
 import { erroresDe, textoONulo } from "./formulario";
@@ -116,6 +116,12 @@ export function leerRespuestas(json: unknown): Partial<RespuestasRegistro> {
     for (const tipo of TIPOS_MEDIDA) {
       const valor = (fuenteMedidas as Record<string, unknown>)[tipo];
       if (typeof valor === "string") medidas[tipo] = valor.slice(0, 20);
+    }
+    // Registros respondidos antes de separar la FC por deporte: el valor va a los dos.
+    for (const [anterior, nuevos] of Object.entries(FC_ANTERIOR)) {
+      const valor = (fuenteMedidas as Record<string, unknown>)[anterior];
+      if (typeof valor !== "string") continue;
+      for (const tipo of nuevos) medidas[tipo] ??= valor.slice(0, 20);
     }
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearMedida, formatearRitmo, leerMedida, leerRitmo, valorParaCampo } from "./medidas";
+import { GRUPOS_MEDIDA, TIPOS_MEDIDA, formatearMedida, formatearRitmo, leerMedida, leerRitmo, valorParaCampo } from "./medidas";
 
 describe("ritmos", () => {
   it("convierte m:ss a segundos y de vuelta", () => {
@@ -28,7 +28,7 @@ describe("leerMedida", () => {
   });
 
   it("rechaza valores fuera de rango con un mensaje claro", () => {
-    const r = leerMedida("fc_max", "300");
+    const r = leerMedida("fc_max_trote", "300");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain("entre 100 y 230");
     const ritmo = leerMedida("ritmo_umbral_carrera", "1:00");
@@ -52,5 +52,12 @@ describe("formato para mostrar", () => {
   it("prepara el valor para un campo de formulario", () => {
     expect(valorParaCampo("peso", 68.5)).toBe("68,5");
     expect(valorParaCampo("ritmo_umbral_natacion", 105)).toBe("1:45");
+  });
+});
+
+describe("grupos de medidas", () => {
+  it("cada medida está en un solo grupo", () => {
+    const enGrupos = GRUPOS_MEDIDA.flatMap((g) => g.tipos);
+    expect([...enGrupos].sort()).toEqual([...TIPOS_MEDIDA].sort());
   });
 });

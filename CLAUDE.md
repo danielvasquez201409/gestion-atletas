@@ -28,6 +28,7 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Validación con zod en `src/lib/validacion/`, con pruebas. Los formularios usan `useActionState` y devuelven `EstadoFormulario` (errores por campo y valores escritos).
 - Tras guardar: `refresh()` de `next/cache` o `redirect()`.
 - Opciones (disciplina, nivel, sexo, estados) en `src/lib/opciones.ts`; medidas y umbrales con unidades y rangos en `src/lib/medidas.ts` (ritmos se guardan en segundos).
+- La FC máxima y la FC umbral van por deporte (`fc_*_bici`, `fc_*_trote`): el corazón de algunos atletas responde distinto (decisión del entrenador, 17 dic 2026). Las zonas de FC de cada deporte usan su propia FC umbral (Coggan en ambos). Las respuestas de registro antiguas con `fc_max`/`fc_umbral` se pasan a los dos (`FC_ANTERIOR`).
 - Lo que lee la ruta (`usePathname`, params) va dentro de `<Suspense>`.
 
 ## Reglas

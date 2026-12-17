@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { Fragment, useActionState } from "react";
 import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo, ErrorFormulario, Selector } from "@/components/formulario/campos";
 import { DISCIPLINAS, SEXOS } from "@/lib/opciones";
-import { MEDIDAS, TIPOS_MEDIDA } from "@/lib/medidas";
+import { GRUPOS_MEDIDA, MEDIDAS } from "@/lib/medidas";
 import { TEXTO_AUTORIZACION } from "@/lib/validacion/registro";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/validacion/formulario";
 
@@ -119,22 +119,27 @@ export function FormularioRegistro({ accion, nombre }: Props) {
           <CardDescription>Solo si los conoces. Si no, déjalos en blanco.</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {TIPOS_MEDIDA.map((tipo) => {
-            const d = MEDIDAS[tipo];
-            const nombreCampo = `medida_${tipo}`;
-            return (
-              <Campo key={tipo} etiqueta={`${d.etiqueta} (${d.unidad})`} htmlFor={nombreCampo} error={e(nombreCampo)}>
-                <Input
-                  id={nombreCampo}
-                  name={nombreCampo}
-                  inputMode={d.formato === "ritmo" ? "text" : "decimal"}
-                  placeholder={d.ejemplo}
-                  defaultValue={v(nombreCampo)}
-                  aria-invalid={invalido(nombreCampo)}
-                />
-              </Campo>
-            );
-          })}
+          {GRUPOS_MEDIDA.map((grupo) => (
+            <Fragment key={grupo.titulo}>
+              <p className="col-span-full text-sm font-medium text-muted-foreground">{grupo.titulo}</p>
+              {grupo.tipos.map((tipo) => {
+                const d = MEDIDAS[tipo];
+                const nombreCampo = `medida_${tipo}`;
+                return (
+                  <Campo key={tipo} etiqueta={`${d.etiqueta} (${d.unidad})`} htmlFor={nombreCampo} error={e(nombreCampo)}>
+                    <Input
+                      id={nombreCampo}
+                      name={nombreCampo}
+                      inputMode={d.formato === "ritmo" ? "text" : "decimal"}
+                      placeholder={d.ejemplo}
+                      defaultValue={v(nombreCampo)}
+                      aria-invalid={invalido(nombreCampo)}
+                    />
+                  </Campo>
+                );
+              })}
+            </Fragment>
+          ))}
         </CardContent>
       </Card>
 

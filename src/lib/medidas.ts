@@ -4,15 +4,35 @@
  * cómo se escriben, cómo se muestran y qué rangos son razonables.
  */
 
+/**
+ * En este orden se muestran (de a tres por fila en la ficha): cuerpo y natación, bici, trote.
+ * La FC va por deporte porque el corazón de algunos atletas responde distinto en bici y en trote.
+ */
 export const TIPOS_MEDIDA = [
   "peso",
   "estatura",
-  "ftp",
-  "ritmo_umbral_carrera",
   "ritmo_umbral_natacion",
-  "fc_max",
-  "fc_umbral",
+  "ftp",
+  "fc_umbral_bici",
+  "fc_max_bici",
+  "ritmo_umbral_carrera",
+  "fc_umbral_trote",
+  "fc_max_trote",
 ] as const;
+
+/** Medidas agrupadas por deporte, para mostrarlas en la ficha y en los formularios. */
+export const GRUPOS_MEDIDA: { titulo: string; tipos: readonly TipoMedida[] }[] = [
+  { titulo: "Cuerpo", tipos: ["peso", "estatura"] },
+  { titulo: "Natación", tipos: ["ritmo_umbral_natacion"] },
+  { titulo: "Bici", tipos: ["ftp", "fc_umbral_bici", "fc_max_bici"] },
+  { titulo: "Trote", tipos: ["ritmo_umbral_carrera", "fc_umbral_trote", "fc_max_trote"] },
+];
+
+/** Tipos de FC que existían antes de separarla por deporte (respuestas de registro antiguas). */
+export const FC_ANTERIOR: Record<string, readonly TipoMedida[]> = {
+  fc_max: ["fc_max_bici", "fc_max_trote"],
+  fc_umbral: ["fc_umbral_bici", "fc_umbral_trote"],
+};
 
 export type TipoMedida = (typeof TIPOS_MEDIDA)[number];
 
@@ -50,8 +70,10 @@ export const MEDIDAS: Record<TipoMedida, Definicion> = {
     maximo: 300, // 5:00 /100 m
     grupo: "umbral",
   },
-  fc_max: { etiqueta: "FC máxima", formato: "numero", unidad: "ppm", ejemplo: "188", minimo: 100, maximo: 230, grupo: "umbral" },
-  fc_umbral: { etiqueta: "FC umbral", formato: "numero", unidad: "ppm", ejemplo: "170", minimo: 80, maximo: 220, grupo: "umbral" },
+  fc_umbral_bici: { etiqueta: "FC umbral bici", formato: "numero", unidad: "ppm", ejemplo: "165", minimo: 80, maximo: 220, grupo: "umbral" },
+  fc_max_bici: { etiqueta: "FC máxima bici", formato: "numero", unidad: "ppm", ejemplo: "185", minimo: 100, maximo: 230, grupo: "umbral" },
+  fc_umbral_trote: { etiqueta: "FC umbral trote", formato: "numero", unidad: "ppm", ejemplo: "170", minimo: 80, maximo: 220, grupo: "umbral" },
+  fc_max_trote: { etiqueta: "FC máxima trote", formato: "numero", unidad: "ppm", ejemplo: "190", minimo: 100, maximo: 230, grupo: "umbral" },
 };
 
 /** 275 -> "4:35" */

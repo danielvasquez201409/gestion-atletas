@@ -62,9 +62,9 @@ describe("medidas", () => {
   });
 
   it("señala la medida inicial con error", () => {
-    const r = validarMedidasIniciales({ medida_fc_max: "500" });
+    const r = validarMedidasIniciales({ medida_fc_max_bici: "500" });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.medida_fc_max).toContain("entre");
+    if (!r.ok) expect(r.errores.medida_fc_max_bici).toContain("entre");
   });
 
   it("valida una medida nueva desde la ficha", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Fragment, useActionState, useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo, ErrorFormulario, Selector } from "@/components/formulario/campos";
 import { DISCIPLINAS, NIVELES, SEXOS } from "@/lib/opciones";
-import { MEDIDAS, TIPOS_MEDIDA } from "@/lib/medidas";
+import { GRUPOS_MEDIDA, MEDIDAS } from "@/lib/medidas";
 import { ESTADO_INICIAL, type EstadoFormulario } from "@/lib/validacion/formulario";
 import type { Atleta } from "@/lib/datos/atletas";
 
@@ -126,22 +126,27 @@ export function FormularioAtleta({ accion, atleta, hoy, urlCancelar, valoresInic
             </p>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            {TIPOS_MEDIDA.map((tipo) => {
-              const d = MEDIDAS[tipo];
-              const nombre = `medida_${tipo}`;
-              return (
-                <Campo key={tipo} etiqueta={`${d.etiqueta} (${d.unidad})`} htmlFor={nombre} error={e(nombre)}>
-                  <Input
-                    id={nombre}
-                    name={nombre}
-                    inputMode={d.formato === "ritmo" ? "text" : "decimal"}
-                    placeholder={`Ej.: ${d.ejemplo}`}
-                    defaultValue={v(nombre)}
-                    aria-invalid={invalido(nombre)}
-                  />
-                </Campo>
-              );
-            })}
+            {GRUPOS_MEDIDA.map((grupo) => (
+              <Fragment key={grupo.titulo}>
+                <p className="col-span-full text-sm font-medium text-muted-foreground">{grupo.titulo}</p>
+                {grupo.tipos.map((tipo) => {
+                  const d = MEDIDAS[tipo];
+                  const nombre = `medida_${tipo}`;
+                  return (
+                    <Campo key={tipo} etiqueta={`${d.etiqueta} (${d.unidad})`} htmlFor={nombre} error={e(nombre)}>
+                      <Input
+                        id={nombre}
+                        name={nombre}
+                        inputMode={d.formato === "ritmo" ? "text" : "decimal"}
+                        placeholder={`Ej.: ${d.ejemplo}`}
+                        defaultValue={v(nombre)}
+                        aria-invalid={invalido(nombre)}
+                      />
+                    </Campo>
+                  );
+                })}
+              </Fragment>
+            ))}
           </CardContent>
         </Card>
       )}

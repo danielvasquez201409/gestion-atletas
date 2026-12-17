@@ -29,7 +29,7 @@ import { SeccionPagos } from "@/components/pagos/seccion-pagos";
 import { formatearCOP } from "@/lib/moneda";
 import { pausarAtleta, reanudarAtleta } from "@/app/(app)/pagos/acciones";
 import { calcularEdad, formatearFechaCorta, formatearFechaLarga, formatearSemana, hoyEnColombia, lunesDeLaSemana } from "@/lib/fechas";
-import { MEDIDAS, TIPOS_MEDIDA, formatearMedida, type TipoMedida } from "@/lib/medidas";
+import { GRUPOS_MEDIDA, MEDIDAS, formatearMedida, type TipoMedida } from "@/lib/medidas";
 import { SEXOS, etiquetaDe } from "@/lib/opciones";
 import { cn } from "@/lib/utils";
 import {
@@ -215,51 +215,56 @@ function MedidasYUmbrales({ id, medidas, hoy }: { id: string; medidas: Medida[];
         <CardDescription>Cada cambio se guarda con su fecha. Se muestra el valor más reciente.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TIPOS_MEDIDA.map((tipo) => {
-            const historial = porTipo.get(tipo) ?? [];
-            const actual = historial[0];
-            return (
-              <li key={tipo} className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">{MEDIDAS[tipo].etiqueta}</p>
-                {actual ? (
-                  <>
-                    <p className="text-lg font-semibold">{formatearMedida(tipo, Number(actual.valor))}</p>
-                    <p className="text-xs text-muted-foreground">Actualizado el {formatearFechaCorta(actual.fecha)}</p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Sin registro</p>
-                )}
-                {historial.length > 0 && (
-                  <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer text-xs text-muted-foreground">
-                      Historial ({historial.length})
-                    </summary>
-                    <ul className="mt-2 flex flex-col gap-1">
-                      {historial.map((m) => (
-                        <li key={m.id} className="flex items-center justify-between gap-2">
-                          <span>
-                            <span className="text-muted-foreground">{formatearFechaCorta(m.fecha)}:</span>{" "}
-                            {formatearMedida(tipo, Number(m.valor))}
-                          </span>
-                          <BotonAccion
-                            variant="ghost"
-                            size="icon-xs"
-                            aria-label="Borrar este registro"
-                            accion={eliminarMedida.bind(null, m.id)}
-                            confirmar="¿Borrar este registro del historial? No se puede deshacer."
-                          >
-                            <Trash2 aria-hidden />
-                          </BotonAccion>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {GRUPOS_MEDIDA.map((grupo) => (
+          <section key={grupo.titulo} className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-muted-foreground">{grupo.titulo}</h3>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {grupo.tipos.map((tipo) => {
+                const historial = porTipo.get(tipo) ?? [];
+                const actual = historial[0];
+                return (
+                  <li key={tipo} className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">{MEDIDAS[tipo].etiqueta}</p>
+                    {actual ? (
+                      <>
+                        <p className="text-lg font-semibold">{formatearMedida(tipo, Number(actual.valor))}</p>
+                        <p className="text-xs text-muted-foreground">Actualizado el {formatearFechaCorta(actual.fecha)}</p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Sin registro</p>
+                    )}
+                    {historial.length > 0 && (
+                      <details className="mt-2 text-sm">
+                        <summary className="cursor-pointer text-xs text-muted-foreground">
+                          Historial ({historial.length})
+                        </summary>
+                        <ul className="mt-2 flex flex-col gap-1">
+                          {historial.map((m) => (
+                            <li key={m.id} className="flex items-center justify-between gap-2">
+                              <span>
+                                <span className="text-muted-foreground">{formatearFechaCorta(m.fecha)}:</span>{" "}
+                                {formatearMedida(tipo, Number(m.valor))}
+                              </span>
+                              <BotonAccion
+                                variant="ghost"
+                                size="icon-xs"
+                                aria-label="Borrar este registro"
+                                accion={eliminarMedida.bind(null, m.id)}
+                                confirmar="¿Borrar este registro del historial? No se puede deshacer."
+                              >
+                                <Trash2 aria-hidden />
+                              </BotonAccion>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
         <div className="flex flex-col gap-2 border-t pt-4">
           <p className="text-sm font-medium">Registrar un valor nuevo</p>
           <FormularioMedida accion={registrarMedida.bind(null, id)} hoy={hoy} />

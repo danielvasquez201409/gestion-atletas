@@ -78,10 +78,11 @@ function base(m: Medida) {
  */
 export function ZonasEntrenamiento({ id, medidas, hoy }: { id: string; medidas: Medida[]; hoy: string }) {
   const ftp = ultima(medidas, "ftp");
-  const fc = ultima(medidas, "fc_umbral");
+  const fcBici = ultima(medidas, "fc_umbral_bici");
+  const fcTrote = ultima(medidas, "fc_umbral_trote");
   const ritmo = ultima(medidas, "ritmo_umbral_carrera");
   const css = ultima(medidas, "ritmo_umbral_natacion");
-  const faltaFc = "Registra la FC umbral en «Medidas y umbrales» para ver las zonas de frecuencia cardiaca.";
+  const faltaFc = (deporte: string) => `Registra la FC umbral ${deporte} en «Medidas y umbrales» para ver las zonas de frecuencia cardiaca.`;
 
   return (
     <Card>
@@ -98,10 +99,10 @@ export function ZonasEntrenamiento({ id, medidas, hoy }: { id: string; medidas: 
           ) : (
             <SinUmbral texto="Registra el FTP en «Medidas y umbrales» para ver las zonas de potencia." />
           )}
-          {fc ? (
-            <ListaZonas titulo="Frecuencia cardiaca (Coggan)" base={base(fc)} zonas={zonasFrecuencia(Number(fc.valor))} />
+          {fcBici ? (
+            <ListaZonas titulo="Frecuencia cardiaca (Coggan)" base={base(fcBici)} zonas={zonasFrecuencia(Number(fcBici.valor))} />
           ) : (
-            <SinUmbral texto={faltaFc} />
+            <SinUmbral texto={faltaFc("bici")} />
           )}
           {ftp && (
             <p className="text-xs text-muted-foreground">
@@ -116,10 +117,10 @@ export function ZonasEntrenamiento({ id, medidas, hoy }: { id: string; medidas: 
           ) : (
             <SinUmbral texto="Registra el ritmo umbral de carrera en «Medidas y umbrales» para ver las zonas de ritmo." />
           )}
-          {fc ? (
-            <ListaZonas titulo="Frecuencia cardiaca (Coggan)" base={base(fc)} zonas={zonasFrecuencia(Number(fc.valor))} />
+          {fcTrote ? (
+            <ListaZonas titulo="Frecuencia cardiaca (Coggan)" base={base(fcTrote)} zonas={zonasFrecuencia(Number(fcTrote.valor))} />
           ) : (
-            <SinUmbral texto={faltaFc} />
+            <SinUmbral texto={faltaFc("trote")} />
           )}
         </Disciplina>
 

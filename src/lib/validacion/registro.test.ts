@@ -68,8 +68,13 @@ describe("respuestas guardadas", () => {
     expect(leerRespuestas(null)).toEqual({});
   });
 
+  it("una respuesta antigua con FC general la pasa a bici y a trote", () => {
+    const r = leerRespuestas({ medidas: { fc_max: "188", fc_umbral: "170", fc_umbral_trote: "172" } });
+    expect(r.medidas).toEqual({ fc_max_bici: "188", fc_max_trote: "188", fc_umbral_bici: "170", fc_umbral_trote: "172" });
+  });
+
   it("llena el formulario de nuevo atleta y pasa su validación", () => {
-    const registro = validarRegistro({ ...BASE, medida_peso: "72,5", medida_fc_max: "181" });
+    const registro = validarRegistro({ ...BASE, medida_peso: "72,5", medida_fc_max_trote: "181" });
     if (!registro.ok) throw new Error("registro inválido");
     const guardado = leerRespuestas(JSON.parse(JSON.stringify(registro.datos)));
     const valores = respuestasAValores(guardado, "2026-12-16", "2026-12-16");
@@ -80,7 +85,7 @@ describe("respuestas guardadas", () => {
     expect(valores.notas).toBe("Lesiones: Tendón del hombro\n\nDisponibilidad: Descansa jueves");
     expect(validarAtleta(valores).ok).toBe(true);
     const medidas = validarMedidasIniciales(valores);
-    expect(medidas.ok && medidas.datos.map((m) => m.tipo).sort()).toEqual(["fc_max", "peso"]);
+    expect(medidas.ok && medidas.datos.map((m) => m.tipo).sort()).toEqual(["fc_max_trote", "peso"]);
   });
 
   it("sin autorización guardada no marca la autorización", () => {
