@@ -78,6 +78,33 @@ type PropsAnalizador = { atletaId: string; nombre: string; hoy: string } & (
 type Modo = "ver" | "corregir" | "medir";
 type Foto = { blob: Blob; url: string; titulo: string };
 
+/**
+ * Campo de segundos que deja escribir libremente (42, 42,5 o 42.5). El valor se aplica mientras se
+ * escribe si es un número; al salir del campo se muestra con un decimal.
+ */
+function CampoSegundos({ valor, alCambiar, etiqueta, disabled }: { valor: number; alCambiar: (v: number) => void; etiqueta: string; disabled?: boolean }) {
+  const [texto, setTexto] = useState<string | null>(null);
+  const mostrado = texto ?? valor.toFixed(1).replace(".", ",");
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      aria-label={etiqueta}
+      value={mostrado}
+      onFocus={(e) => { setTexto(mostrado); e.currentTarget.select(); }}
+      onChange={(e) => {
+        setTexto(e.target.value);
+        const n = Number(e.target.value.trim().replace(",", "."));
+        if (e.target.value.trim() !== "" && Number.isFinite(n)) alCambiar(n);
+      }}
+      onBlur={() => setTexto(null)}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      className="w-20"
+      disabled={disabled}
+    />
+  );
+}
+
 export function Opciones<T extends string>({
   nombre,
   valor,
@@ -525,7 +552,7 @@ export function Analizador(props: PropsAnalizador) {
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium">Desde (s)</span>
                   <div className="flex gap-1">
-                    <Input type="number" min={0} step={0.1} value={desde.toFixed(1)} onChange={(e) => setDesde(Math.max(0, Number(e.target.value)))} className="w-20" disabled={ocupado} />
+                    <CampoSegundos valor={desde} alCambiar={(v) => setDesde(Math.max(0, v))} etiqueta="Desde (s)" disabled={ocupado} />
                     <Button type="button" variant="ghost" size="sm" onClick={() => setDesde(tiempo)} disabled={ocupado}>
                       Aquí
                     </Button>
@@ -534,7 +561,7 @@ export function Analizador(props: PropsAnalizador) {
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium">Hasta (s)</span>
                   <div className="flex gap-1">
-                    <Input type="number" min={0} step={0.1} value={hasta.toFixed(1)} onChange={(e) => setHasta(Math.min(tamano.duracion, Number(e.target.value)))} className="w-20" disabled={ocupado} />
+                    <CampoSegundos valor={hasta} alCambiar={(v) => setHasta(Math.min(tamano.duracion, Math.max(0, v)))} etiqueta="Hasta (s)" disabled={ocupado} />
                     <Button type="button" variant="ghost" size="sm" onClick={() => setHasta(tiempo)} disabled={ocupado}>
                       Aquí
                     </Button>
