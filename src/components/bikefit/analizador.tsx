@@ -58,6 +58,7 @@ function momentosDe(r: ResumenUI | null): { etiqueta: string; t: number }[] {
         ? [
             { etiqueta: "Contacto", t: r.datos.ejemplo.contacto },
             { etiqueta: "Apoyo medio", t: r.datos.ejemplo.apoyo },
+            ...(r.datos.ejemplo.flexion ? [{ etiqueta: `Rodilla máx. (${r.datos.ejemplo.flexion.grados}°)`, t: r.datos.ejemplo.flexion.t }] : []),
             { etiqueta: "Despegue", t: r.datos.ejemplo.despegue },
           ]
         : [];

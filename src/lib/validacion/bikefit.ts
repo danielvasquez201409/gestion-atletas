@@ -97,7 +97,7 @@ export const esquemaAnalisisTrote = z.union([
       contactos: z.number().int().min(0),
       metricas: z.object(Object.fromEntries(METRICAS_TROTE.map((m) => [m, metrica.optional()])) as Record<(typeof METRICAS_TROTE)[number], z.ZodOptional<typeof metrica>>),
       pisadas: z.object({ talon: z.number().int().min(0), medio: z.number().int().min(0), antepie: z.number().int().min(0) }),
-      ejemplo: z.object({ contacto: numero, apoyo: numero, despegue: numero }).nullable(),
+      ejemplo: z.object({ contacto: numero, apoyo: numero, despegue: numero, flexion: z.object({ t: numero, grados: numero }).optional() }).nullable(),
     }),
   }),
   z.object({

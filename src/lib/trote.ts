@@ -127,8 +127,11 @@ export type ResumenTroteLateral = {
   contactos: number;
   metricas: Partial<Record<MetricaTrote, ResultadoMetrica>>;
   pisadas: Record<TipoPisada, number>;
-  /** Tiempos (s) de un apoyo típico: contacto, apoyo medio (cadera sobre el tobillo) y despegue. */
-  ejemplo: { contacto: number; apoyo: number; despegue: number } | null;
+  /**
+   * Tiempos (s) de un apoyo típico: contacto, apoyo medio (cadera sobre el tobillo), despegue y
+   * el cuadro de flexión máxima de la rodilla (con su valor).
+   */
+  ejemplo: { contacto: number; apoyo: number; despegue: number; flexion?: { t: number; grados: number } } | null;
 };
 
 export function resumirTroteLateral(cuadros: Cuadro[], rangos: RangosTrote, lado: Lado = ladoVisible(cuadros)): ResumenTroteLateral {
@@ -167,6 +170,7 @@ export function resumirTroteLateral(cuadros: Cuadro[], rangos: RangosTrote, lado
   const pisadas: Record<TipoPisada, number> = { talon: 0, medio: 0, antepie: 0 };
   const paso = cuadros.length > 1 ? (cuadros.at(-1)!.t - cuadros[0].t) / (cuadros.length - 1) : 0;
   const apoyosMedios: number[] = [];
+  const flexionesMax: { k: number; grados: number }[] = [];
 
   for (const a of apoyos) {
     const ic = pts(cuadros[a.inicio]);
@@ -198,6 +202,7 @@ export function resumirTroteLateral(cuadros: Cuadro[], rangos: RangosTrote, lado
     }
     valores.rodilla_apoyo.push(maxFlex);
     apoyosMedios.push(iMedio >= 0 ? iMedio : iMax);
+    flexionesMax.push({ k: iMax, grados: maxFlex });
     const to = pts(cuadros[a.fin]);
     if (to && visibles(to[i.cadera], to[i.rodilla])) {
       valores.cadera_despegue.push(deg(Math.atan2(-direccion * (to[i.rodilla].x - to[i.cadera].x), to[i.rodilla].y - to[i.cadera].y)));
@@ -229,7 +234,13 @@ export function resumirTroteLateral(cuadros: Cuadro[], rangos: RangosTrote, lado
       if (Math.abs(f - med) < Math.abs(fm - med) || !Number.isFinite(fm)) mejor = k;
     });
     const a = apoyos[mejor];
-    ejemplo = { contacto: cuadros[a.inicio].t, apoyo: cuadros[apoyosMedios[mejor]].t, despegue: cuadros[a.fin].t };
+    const fm = flexionesMax[mejor];
+    ejemplo = {
+      contacto: cuadros[a.inicio].t,
+      apoyo: cuadros[apoyosMedios[mejor]].t,
+      despegue: cuadros[a.fin].t,
+      ...(Number.isFinite(fm.grados) ? { flexion: { t: cuadros[fm.k].t, grados: Math.round(fm.grados) } } : {}),
+    };
   }
 
   return { lado, contactos: apoyos.length, metricas, pisadas, ejemplo };

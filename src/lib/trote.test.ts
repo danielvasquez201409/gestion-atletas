@@ -88,6 +88,14 @@ describe("trote lateral", () => {
     const c = cuadros.find((x) => x.t === e.apoyo)!;
     expect(Math.abs(c.puntos![27].x - c.puntos![23].x)).toBeLessThan(5);
   });
+
+  it("guarda el cuadro de flexión máxima de la rodilla del apoyo típico", () => {
+    const e = r.ejemplo!;
+    expect(e.flexion).toBeDefined();
+    expect(e.flexion!.t).toBeGreaterThanOrEqual(e.contacto);
+    expect(e.flexion!.t).toBeLessThanOrEqual(e.despegue);
+    expect(e.flexion!.grados).toBeGreaterThan(r.metricas.rodilla_contacto!.min);
+  });
 });
 
 describe("trote frontal", () => {
