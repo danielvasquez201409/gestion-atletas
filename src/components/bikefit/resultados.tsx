@@ -345,7 +345,6 @@ export function TablaNatacion({
   const presentes = METRICAS_NATACION.filter((m) => resumen.metricas[m]);
   const brazo = (l: LadoNatacion) =>
     [
-      l.codo_agarre && `agarre ${enUnidad(l.codo_agarre.promedio, "°")}`,
       l.codo_salida && `antes de salir ${enUnidad(l.codo_salida.promedio, "°")}`,
       l.entrada && `entrada ${enUnidad(l.entrada.promedio, "%")}${l.cruces ? ` (cruza ${l.cruces}×)` : ""}`,
       l.respiraciones > 0 && `${l.respiraciones} ${l.respiraciones === 1 ? "respiración" : "respiraciones"}`,

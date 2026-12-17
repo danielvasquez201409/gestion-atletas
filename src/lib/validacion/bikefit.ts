@@ -133,7 +133,6 @@ export function leerRangosNatacion(guardado: unknown): RangosNatacion {
 }
 
 const ladoNatacion = z.object({
-  codo_agarre: metrica.optional(),
   codo_salida: metrica.optional(),
   entrada: metrica.optional(),
   cruces: z.number().int().min(0),

@@ -9,7 +9,7 @@ import { PUNTOS, angulo, resultado, type Lado, type Punto, type Rango, type Resu
 // Marcas
 // ---------------------------------------------------------------------------
 
-export const TIPOS_MARCA = ["angulo", "agarre", "salida", "cabeza", "cuerpo", "entrada", "brazada", "respiracion"] as const;
+export const TIPOS_MARCA = ["angulo", "salida", "cabeza", "cuerpo", "entrada", "brazada", "respiracion"] as const;
 export type TipoMarca = (typeof TIPOS_MARCA)[number];
 
 /** Qué se marca en cada tipo: nombre, ayuda y los puntos a ubicar en orden (vacío = solo el momento). */
@@ -19,12 +19,6 @@ export const INFO_MARCA: Record<TipoMarca, { nombre: string; ayuda: string; punt
     ayuda: "Elige el cuadro y marca 3 puntos: el segundo es el vértice (por ejemplo hombro, codo y muñeca con el codo alto).",
     puntos: ["Primer punto", "Vértice", "Tercer punto"],
     vistas: ["lateral", "frontal"],
-  },
-  agarre: {
-    nombre: "Codo en el agarre",
-    ayuda: "Pausa cuando el antebrazo empieza a empujar el agua hacia atrás (codo alto).",
-    puntos: ["Hombro", "Codo", "Muñeca"],
-    vistas: ["lateral"],
   },
   salida: {
     nombre: "Codo antes de salir",
@@ -69,7 +63,6 @@ export function puntosSugeridos(tipo: TipoMarca, lado: Lado): number[] {
   const i = PUNTOS[lado], otro = PUNTOS[lado === "izquierda" ? "derecha" : "izquierda"];
   switch (tipo) {
     case "angulo":
-    case "agarre":
     case "salida":
       return [i.hombro, i.codo, i.muneca];
     case "cabeza":
@@ -100,7 +93,6 @@ export function valorDeMarca(m: Marca): number | null {
   if (p.length !== INFO_MARCA[m.tipo].puntos.length || !p.length) return null;
   switch (m.tipo) {
     case "angulo":
-    case "agarre":
     case "salida":
     case "cabeza":
       return Math.round(angulo(comoPunto(p[0]), comoPunto(p[1]), comoPunto(p[2])) * 10) / 10;
@@ -125,11 +117,10 @@ export function valorDeMarca(m: Marca): number | null {
 // Medidas y rangos
 // ---------------------------------------------------------------------------
 
-export const METRICAS_NATACION = ["codo_agarre", "codo_salida", "cabeza", "cuerpo", "entrada", "frecuencia", "respiracion"] as const;
+export const METRICAS_NATACION = ["codo_salida", "cabeza", "cuerpo", "entrada", "frecuencia", "respiracion"] as const;
 export type MetricaNatacion = (typeof METRICAS_NATACION)[number];
 
 export const INFO_METRICA_NATACION: Record<MetricaNatacion, { nombre: string; unidad: string; ayuda: string }> = {
-  codo_agarre: { nombre: "Codo en el agarre", unidad: "°", ayuda: "Ángulo hombro–codo–muñeca cuando el antebrazo empieza a empujar. Menor = codo más alto." },
   codo_salida: { nombre: "Codo antes de salir", unidad: "°", ayuda: "Extensión del codo justo antes de que la mano salga del agua. 180° = brazo estirado." },
   cabeza: { nombre: "Cabeza", unidad: "°", ayuda: "Ángulo oreja–hombro–cadera. 180° = alineada; menos = levantada." },
   cuerpo: { nombre: "Inclinación del cuerpo", unidad: "°", ayuda: "Cuánto más abajo va la cadera que el hombro." },
@@ -142,7 +133,6 @@ export type RangosNatacion = Record<MetricaNatacion, Rango>;
 
 /** Rangos de partida, para revisar con el entrenador (crol de triatlón, video 2D). */
 export const RANGOS_NATACION_INICIALES: RangosNatacion = {
-  codo_agarre: { min: 90, max: 120 },
   codo_salida: { min: 150, max: 180 },
   cabeza: null,
   cuerpo: { min: 0, max: 8 },
@@ -155,7 +145,7 @@ export const RANGOS_NATACION_INICIALES: RangosNatacion = {
 export const CRUCE_EJE = -50;
 
 /** Medidas de un lado (brazo) del atleta. */
-export type LadoNatacion = Partial<Record<"codo_agarre" | "codo_salida" | "entrada", ResultadoMetrica>> & { cruces: number; respiraciones: number };
+export type LadoNatacion = Partial<Record<"codo_salida" | "entrada", ResultadoMetrica>> & { cruces: number; respiraciones: number };
 
 export type ResumenNatacion = {
   metricas: Partial<Record<MetricaNatacion, ResultadoMetrica>>;
@@ -163,7 +153,7 @@ export type ResumenNatacion = {
   derecha: LadoNatacion;
 };
 
-const POR_LADO = { agarre: "codo_agarre", salida: "codo_salida", entrada: "entrada" } as const;
+const POR_LADO = { salida: "codo_salida", entrada: "entrada" } as const;
 const METRICA_DE: Partial<Record<TipoMarca, MetricaNatacion>> = { ...POR_LADO, cabeza: "cabeza", cuerpo: "cuerpo" };
 
 /** Frecuencia (brazadas/min, ambas manos) a partir de las entradas de mano marcadas. */

@@ -14,7 +14,7 @@ const marca = (m: Partial<Marca> & Pick<Marca, "tipo">): Marca => ({ t: 0, lado:
 describe("valor de cada marca", () => {
   it("codo: ángulo hombro–codo–muñeca", () => {
     // Brazo horizontal y antebrazo vertical: 90°.
-    expect(valorDeMarca(marca({ tipo: "agarre", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }))).toBe(90);
+    expect(valorDeMarca(marca({ tipo: "salida", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }))).toBe(90);
     expect(valorDeMarca(marca({ tipo: "salida", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }] }))).toBe(180);
   });
 
@@ -34,7 +34,7 @@ describe("valor de cada marca", () => {
   });
 
   it("sin todos los puntos no hay valor", () => {
-    expect(valorDeMarca(marca({ tipo: "agarre", puntos: [{ x: 0, y: 0 }] }))).toBeNull();
+    expect(valorDeMarca(marca({ tipo: "salida", puntos: [{ x: 0, y: 0 }] }))).toBeNull();
     expect(valorDeMarca(marca({ tipo: "brazada" }))).toBeNull();
   });
 });
@@ -62,8 +62,8 @@ describe("frecuencia y respiración", () => {
 
 describe("resumen", () => {
   const marcas: Marca[] = [
-    marca({ tipo: "agarre", lado: "derecha", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }),
-    marca({ tipo: "agarre", lado: "izquierda", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 100 }] }),
+    marca({ tipo: "salida", lado: "derecha", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }),
+    marca({ tipo: "salida", lado: "izquierda", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 100 }] }),
     marca({ tipo: "entrada", lado: "izquierda", puntos: [{ x: 400, y: 0 }, { x: 600, y: 0 }, { x: 520, y: 50 }] }),
     marca({ tipo: "respiracion", t: 1, lado: "derecha" }),
     marca({ tipo: "brazada", t: 0 }),
@@ -73,9 +73,9 @@ describe("resumen", () => {
   const r = resumirNatacion(marcas, RANGOS_NATACION_INICIALES);
 
   it("promedia, separa por brazo y cuenta cruces", () => {
-    expect(r.metricas.codo_agarre).toMatchObject({ promedio: 112.5, muestras: 2, estado: "bien" });
-    expect(r.derecha.codo_agarre?.promedio).toBe(90);
-    expect(r.izquierda.codo_agarre?.promedio).toBe(135);
+    expect(r.metricas.codo_salida).toMatchObject({ promedio: 112.5, muestras: 2, estado: "fuera" });
+    expect(r.derecha.codo_salida?.promedio).toBe(90);
+    expect(r.izquierda.codo_salida?.promedio).toBe(135);
     expect(r.izquierda.cruces).toBe(1);
     expect(r.metricas.entrada?.estado).toBe("fuera");
     expect(r.derecha.respiraciones).toBe(1);
@@ -84,7 +84,7 @@ describe("resumen", () => {
 
   it("arma el texto para la ficha", () => {
     const t = textoResumenNatacion({ version: 1, deporte: "natacion", vista: "lateral", rangos: RANGOS_NATACION_INICIALES, resumen: r });
-    expect(t).toContain("codo en el agarre 112.5°");
+    expect(t).toContain("codo antes de salir 112.5° (fuera de rango)");
     expect(t).toContain("cruza el eje del cuerpo 1 vez");
   });
 });
@@ -92,7 +92,7 @@ describe("resumen", () => {
 describe("guardar", () => {
   it("valida un análisis completo", async () => {
     const { validarAnalisisNatacion } = await import("./validacion/bikefit");
-    const resumen = resumirNatacion([marca({ tipo: "agarre", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] })], RANGOS_NATACION_INICIALES);
+    const resumen = resumirNatacion([marca({ tipo: "salida", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] })], RANGOS_NATACION_INICIALES);
     const a = { version: 1, deporte: "natacion", vista: "lateral", rangos: RANGOS_NATACION_INICIALES, resumen };
     expect(validarAnalisisNatacion(JSON.parse(JSON.stringify(a)))).not.toBeNull();
     expect(validarAnalisisNatacion({ ...a, deporte: "trote" })).toBeNull();
