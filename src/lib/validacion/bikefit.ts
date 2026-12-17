@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { METRICAS, MODALIDADES, RANGOS_INICIALES, type AnalisisGuardado, type Rangos } from "@/lib/bikefit";
 import { METRICAS_TROTE, RANGOS_TROTE_INICIALES, type AnalisisTrote, type RangosTrote } from "@/lib/trote";
+import { METRICAS_NATACION, RANGOS_NATACION_INICIALES, type AnalisisNatacion, type RangosNatacion } from "@/lib/natacion";
 
 const grados = z.number().finite().min(0).max(180);
 
@@ -116,4 +117,42 @@ export const esquemaAnalisisTrote = z.union([
 export function validarAnalisisTrote(valor: unknown): AnalisisTrote | null {
   const r = esquemaAnalisisTrote.safeParse(valor);
   return r.success ? (r.data as AnalisisTrote) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Natación
+// ---------------------------------------------------------------------------
+
+export const esquemaRangosNatacion = z.object(
+  Object.fromEntries(METRICAS_NATACION.map((m) => [m, rangoAmplio.default(null)])) as Record<(typeof METRICAS_NATACION)[number], ReturnType<typeof rangoAmplio.default>>,
+);
+
+export function leerRangosNatacion(guardado: unknown): RangosNatacion {
+  const r = esquemaRangosNatacion.safeParse(guardado);
+  return r.success ? (r.data as RangosNatacion) : RANGOS_NATACION_INICIALES;
+}
+
+const ladoNatacion = z.object({
+  codo_agarre: metrica.optional(),
+  codo_salida: metrica.optional(),
+  entrada: metrica.optional(),
+  cruces: z.number().int().min(0),
+  respiraciones: z.number().int().min(0),
+});
+
+export const esquemaAnalisisNatacion = z.object({
+  version: z.literal(1),
+  deporte: z.literal("natacion"),
+  vista: z.enum(["lateral", "frontal"]),
+  rangos: esquemaRangosNatacion,
+  resumen: z.object({
+    metricas: z.object(Object.fromEntries(METRICAS_NATACION.map((m) => [m, metrica.optional()])) as Record<(typeof METRICAS_NATACION)[number], z.ZodOptional<typeof metrica>>),
+    izquierda: ladoNatacion,
+    derecha: ladoNatacion,
+  }),
+});
+
+export function validarAnalisisNatacion(valor: unknown): AnalisisNatacion | null {
+  const r = esquemaAnalisisNatacion.safeParse(valor);
+  return r.success ? (r.data as AnalisisNatacion) : null;
 }

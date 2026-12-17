@@ -23,6 +23,7 @@ import {
   type ResumenTroteLateral,
   type TipoPisada,
 } from "@/lib/trote";
+import { INFO_METRICA_NATACION, METRICAS_NATACION, type LadoNatacion, type RangosNatacion, type ResumenNatacion } from "@/lib/natacion";
 import { cn } from "@/lib/utils";
 
 const ESTILO: Record<Estado, { texto: string; clase: string }> = {
@@ -317,6 +318,120 @@ export function TablaTroteFrontal({ resumen, anterior }: { resumen: ResumenTrote
         sobre el eje, 50 % = debajo de su propia cadera, negativo = cruza el eje. Caída de cadera: cuánto baja la cadera del
         lado contrario durante el apoyo, respecto a la posición media de la pelvis. Sin rango de referencia: en 2D la
         diferencia mínima confiable es de unos 3°.
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Natación
+// ---------------------------------------------------------------------------
+
+const enUnidad = (v: number, unidad: string) => {
+  const n = Math.round(v * 10) / 10;
+  return unidad === "°" ? `${n}°` : unidad === "%" ? `${n} %` : `${n}`;
+};
+
+/** Resultados de natación: medidas generales y por brazo. Con `anterior`, agrega la comparación. */
+export function TablaNatacion({
+  resumen,
+  rangos,
+  anterior,
+}: {
+  resumen: ResumenNatacion;
+  rangos: RangosNatacion;
+  anterior?: { fecha: string; resumen: ResumenNatacion };
+}) {
+  const presentes = METRICAS_NATACION.filter((m) => resumen.metricas[m]);
+  const brazo = (l: LadoNatacion) =>
+    [
+      l.codo_agarre && `agarre ${enUnidad(l.codo_agarre.promedio, "°")}`,
+      l.codo_salida && `antes de salir ${enUnidad(l.codo_salida.promedio, "°")}`,
+      l.entrada && `entrada ${enUnidad(l.entrada.promedio, "%")}${l.cruces ? ` (cruza ${l.cruces}×)` : ""}`,
+      l.respiraciones > 0 && `${l.respiraciones} ${l.respiraciones === 1 ? "respiración" : "respiraciones"}`,
+    ].filter(Boolean);
+  const izq = brazo(resumen.izquierda), der = brazo(resumen.derecha);
+
+  if (!presentes.length && !izq.length && !der.length) {
+    return <p className="text-sm text-muted-foreground">Todavía no hay marcas. Pausa el video y agrega la primera.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Medida</th>
+              <th className="py-1 pr-3 font-medium">Promedio</th>
+              <th className="py-1 pr-3 font-medium">Mín – máx</th>
+              <th className="py-1 pr-3 font-medium">Marcas</th>
+              <th className="py-1 pr-3 font-medium">Referencia</th>
+              <th className="py-1 pr-3 font-medium">Estado</th>
+              {anterior && <th className="py-1 font-medium">Antes ({anterior.fecha})</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {presentes.map((m) => {
+              const v = resumen.metricas[m]!;
+              const r = rangos[m];
+              const u = INFO_METRICA_NATACION[m].unidad;
+              const antes = anterior?.resumen.metricas[m]?.promedio;
+              return (
+                <tr key={m}>
+                  <td className="py-2 pr-3" title={INFO_METRICA_NATACION[m].ayuda}>
+                    {INFO_METRICA_NATACION[m].nombre}
+                    {u && u !== "°" && u !== "%" && <span className="text-xs text-muted-foreground"> ({u})</span>}
+                  </td>
+                  <td className="py-2 pr-3 font-semibold tabular-nums">{enUnidad(v.promedio, u)}</td>
+                  <td className="py-2 pr-3 text-muted-foreground tabular-nums">
+                    {v.muestras > 1 && m !== "frecuencia" ? `${enUnidad(v.min, u)} – ${enUnidad(v.max, u)}` : "—"}
+                  </td>
+                  <td className="py-2 pr-3 text-muted-foreground tabular-nums">{v.muestras}</td>
+                  <td className="py-2 pr-3 text-muted-foreground tabular-nums">{r ? `${r.min} – ${enUnidad(r.max, u)}` : "—"}</td>
+                  <td className="py-2 pr-3">
+                    <Estado estado={v.estado} />
+                  </td>
+                  {anterior && (
+                    <td className="py-2 tabular-nums">
+                      {antes !== undefined ? (
+                        <>
+                          {enUnidad(antes, u)}{" "}
+                          <span className="text-xs text-muted-foreground">
+                            ({v.promedio - antes > 0 ? "+" : ""}
+                            {Math.round((v.promedio - antes) * 10) / 10})
+                          </span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {(izq.length > 0 || der.length > 0) && (
+        <div className="grid gap-2 text-sm sm:grid-cols-2">
+          <p>
+            <span className="font-medium">Brazo izquierdo:</span> {izq.length ? izq.join(" · ") : "sin marcas"}
+          </p>
+          <p>
+            <span className="font-medium">Brazo derecho:</span> {der.length ? der.join(" · ") : "sin marcas"}
+          </p>
+        </div>
+      )}
+      {resumen.izquierda.cruces + resumen.derecha.cruces > 0 && (
+        <p className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          La mano entra cruzando el eje del cuerpo en {resumen.izquierda.cruces + resumen.derecha.cruces} de las marcas.
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Medido sobre puntos marcados por el entrenador en video 2D; con la toma desde fuera del agua, la refracción puede
+        cambiar los ángulos bajo el agua unos grados. Entrada de la mano: 0 % = en línea con su hombro, negativo = hacia el
+        centro, −50 % o menos = cruza el eje del cuerpo.
       </p>
     </div>
   );

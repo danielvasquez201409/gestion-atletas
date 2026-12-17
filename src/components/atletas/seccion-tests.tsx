@@ -17,7 +17,7 @@ const DEPORTES = [
 ] as const satisfies readonly { nombre: string; icono: unknown; tipos: readonly TipoTest[] }[];
 
 /** Ruta del análisis de video de cada test técnico que lo tiene. */
-const RUTA_VIDEO = { bikefit: "bikefit", tecnico_trote: "trote" } as const;
+const RUTA_VIDEO: Partial<Record<string, string>> = { tecnico_natacion: "natacion", bikefit: "bikefit", tecnico_trote: "trote" };
 
 /** Etiqueta de estado de un test: al día, por vencer, vencido o sin registrar. */
 export function InsigniaTest({ estado, className }: { estado: EstadoTest; className?: string }) {
@@ -94,7 +94,7 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     ) : (
                       <p className="text-xs text-muted-foreground">Todavía no hay un test registrado.</p>
                     )}
-                    {(tipo === "bikefit" || tipo === "tecnico_trote") && (
+                    {RUTA_VIDEO[tipo] && (
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                         <Link href={`/atletas/${id}/${RUTA_VIDEO[tipo]}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit gap-1.5")}>
                           <ScanLine aria-hidden />
@@ -134,7 +134,7 @@ export function SeccionTests({ id, tests, hoy }: { id: string; tests: TestAtleta
                     </p>
                     {resumenTest(t) && <p className="text-sm">{resumenTest(t)}</p>}
                     {t.notas && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{t.notas}</p>}
-                    {t.analisis && (t.tipo === "bikefit" || t.tipo === "tecnico_trote") && (
+                    {t.analisis && RUTA_VIDEO[t.tipo] && (
                       <Link href={`/atletas/${id}/${RUTA_VIDEO[t.tipo]}/${t.id}`} className="text-sm text-primary hover:underline">
                         Ver análisis{t.fotos?.length ? ` y fotos (${t.fotos.length})` : ""}
                       </Link>

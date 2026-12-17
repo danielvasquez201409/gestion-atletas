@@ -86,3 +86,9 @@ Herramienta web de uso propio de un entrenador para gestionar atletas, carreras,
 - Ficha → Tests → Técnica de trote → Analizar video (`/atletas/[id]/trote`). Usa el mismo componente `Analizador` que la bici (`deporte="trote"`: 60 cuadros/s, tramo de hasta 15 s). Vistas lateral y frontal; en cinta o en la calle con la cámara quieta.
 - Cálculos puros en `src/lib/trote.ts`, con pruebas: pisadas (pie en la línea del piso), cadencia, rodilla y tibia al contacto, rodilla en apoyo, codo; informativas: pisada, sobrezancada, cadera al despegue, tiempo de contacto. Frontal: aterrizaje respecto al eje central (% del ancho de cadera, negativo = cruza) y caída de la cadera contraria. El tronco lo mide el entrenador con «Medir ángulo» (decisión suya).
 - Se guarda como test `tecnico_trote` (`analisis` con `deporte: "trote"`, fotos igual que bici). Rangos en `rangos_trote`; una medida que falte en los rangos guardados queda informativa. Cadencia de referencia 175–185.
+
+## Análisis de video de natación (crol)
+
+- Ficha → Tests → Técnica de natación → Analizar video (`/atletas/[id]/natacion`), componente `AnalizadorNatacion`. Fuera del agua el detector automático falla (espuma, reflejos), así que el entrenador elige el cuadro y marca los puntos; «Sugerir puntos» usa MediaPipe solo en ese cuadro. Se probó seguir los puntos cuadro a cuadro y se descartó por los reflejos del agua (decisión del entrenador).
+- Cálculos puros en `src/lib/natacion.ts`, con pruebas. Herramienta principal «Medir ángulo» (interno y externo = 360° − interno; va a las notas). Marcas con rango: codo en el agarre, codo antes de salir, inclinación del cuerpo y, en la frontal, entrada de la mano respecto a su hombro (% del ancho de hombros, −50 % o menos = cruza el eje). Informativas: cabeza, frecuencia de brazada y brazadas por respiración.
+- Se guarda como test `tecnico_natacion` (`analisis` con `deporte: "natacion"`, fotos igual que bici). Rangos en `rangos_natacion`.

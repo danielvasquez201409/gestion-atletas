@@ -509,6 +509,25 @@ export type Database = {
         }
         Relationships: []
       }
+      rangos_natacion: {
+        Row: {
+          actualizado_en: string
+          id: number
+          rangos: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          id?: number
+          rangos: NonNullable<Json>
+        }
+        Update: {
+          actualizado_en?: string
+          id?: number
+          rangos?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       rangos_trote: {
         Row: {
           actualizado_en: string

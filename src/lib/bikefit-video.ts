@@ -80,6 +80,23 @@ export async function procesarVideo(
   return cuadros;
 }
 
+/** Mensaje para el entrenador según por qué el navegador no pudo abrir o leer el video. */
+export function mensajeErrorVideo(video: HTMLVideoElement): string {
+  // 4 = formato no compatible; 2 o 3 = el archivo no se pudo leer o está dañado.
+  if (video.error?.code === 4) {
+    return "Este video no se puede abrir en el navegador. Si es de iPhone, graba con Ajustes → Cámara → Formatos → «Más compatible», o pásalo a MP4.";
+  }
+  return "No se pudo leer el video. Si está en Google Drive, OneDrive o un celular conectado, cópialo primero al computador (por ejemplo, al Escritorio) y vuelve a cargarlo.";
+}
+
+/** Detecta los puntos del cuerpo solo en el cuadro actual del video (para sugerir puntos). */
+export async function detectarCuadro(video: HTMLVideoElement): Promise<Punto[] | null> {
+  const det = await obtenerDetector();
+  ultimoTiempo += 1000 / 30;
+  const lm = det.detectForVideo(video, ultimoTiempo).landmarks[0];
+  return lm ? lm.map((p) => ({ x: p.x * video.videoWidth, y: p.y * video.videoHeight, visible: p.visibility ?? 1 })) : null;
+}
+
 /** Índice del cuadro analizado más cercano al tiempo t (los cuadros están ordenados). */
 export function cuadroMasCercano(cuadros: Cuadro[], t: number): number {
   let lo = 0, hi = cuadros.length - 1;
@@ -116,7 +133,7 @@ export function articulacionesVisibles(vista: Vista, lado: Lado, deporte: Deport
   return (["izquierda", "derecha"] as const).flatMap((l) => [PUNTOS[l].cadera, PUNTOS[l].rodilla, PUNTOS[l].tobillo]);
 }
 
-function etiqueta(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, escala: number) {
+export function etiqueta(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, escala: number) {
   ctx.font = `bold ${Math.round(16 * escala)}px system-ui, sans-serif`;
   const w = ctx.measureText(texto).width;
   ctx.fillStyle = "rgba(0,0,0,0.65)";
@@ -268,7 +285,7 @@ export function dibujar(
 /** Foto fija: el cuadro actual del video con el dibujo encima, en JPEG (máx. 1280 px de ancho). */
 export async function capturarFoto(
   video: HTMLVideoElement,
-  opciones: Parameters<typeof dibujar>[1],
+  dibujo: (ctx: CanvasRenderingContext2D) => void,
   titulo: string,
 ): Promise<Blob> {
   const factor = Math.min(1, 1280 / video.videoWidth);
@@ -279,7 +296,7 @@ export async function capturarFoto(
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.scale(factor, factor);
-  dibujar(ctx, opciones);
+  dibujo(ctx);
   ctx.restore();
   ctx.font = "bold 18px system-ui, sans-serif";
   ctx.fillStyle = "rgba(0,0,0,0.6)";

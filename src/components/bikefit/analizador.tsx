@@ -20,7 +20,7 @@ import {
   type Rangos,
   type Vista,
 } from "@/lib/bikefit";
-import { articulacionesVisibles, capturarFoto, cuadroMasCercano, dibujar, procesarVideo, type Deporte, type Medicion } from "@/lib/bikefit-video";
+import { articulacionesVisibles, capturarFoto, cuadroMasCercano, dibujar, procesarVideo, type Deporte, type Medicion, mensajeErrorVideo } from "@/lib/bikefit-video";
 import {
   resumirTroteFrontal,
   resumirTroteLateral,
@@ -78,7 +78,7 @@ type PropsAnalizador = { atletaId: string; nombre: string; hoy: string } & (
 type Modo = "ver" | "corregir" | "medir";
 type Foto = { blob: Blob; url: string; titulo: string };
 
-function Opciones<T extends string>({
+export function Opciones<T extends string>({
   nombre,
   valor,
   opciones,
@@ -148,7 +148,8 @@ export function Analizador(props: PropsAnalizador) {
   const [guardando, iniciarGuardado] = useTransition();
 
   // Liberar la memoria del video y de las fotos al cambiar o salir.
-  useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
+  // El enlace al video se libera solo al elegir otro (liberarlo al desmontar rompe el video al recargar en desarrollo).
+  const urlRef = useRef<string | null>(null);
   const fotosRef = useRef(fotos);
   fotosRef.current = fotos;
   useEffect(() => () => fotosRef.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
@@ -220,7 +221,9 @@ export function Analizador(props: PropsAnalizador) {
     cuadrosRef.current = [];
     setMedicion([]);
     setTamano(null);
-    setVideoUrl(URL.createObjectURL(archivo));
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = URL.createObjectURL(archivo);
+    setVideoUrl(urlRef.current);
   }
 
   function alCargar() {
@@ -291,7 +294,7 @@ export function Analizador(props: PropsAnalizador) {
     if (!v) return;
     if (v.paused) {
       v.playbackRate = velocidad;
-      void v.play();
+      v.play().catch(() => setReproduciendo(false));
       setReproduciendo(true);
     } else {
       v.pause();
@@ -350,7 +353,7 @@ export function Analizador(props: PropsAnalizador) {
     if (!v || fotos.length >= 3) return;
     const que = deporte === "trote" ? `Trote ${vista}` : vista === "lateral" ? NOMBRE_MODALIDAD[modalidad] : "Bici frontal";
     const titulo = `${nombre} · ${fecha} · ${que} · ${v.currentTime.toFixed(2)} s`;
-    const blob = await capturarFoto(v, opcionesDibujo(v.currentTime), titulo);
+    const blob = await capturarFoto(v, (ctx) => dibujar(ctx, opcionesDibujo(v.currentTime)), titulo);
     setFotos((f) => [...f, { blob, url: URL.createObjectURL(blob), titulo }]);
   }
 
@@ -456,11 +459,7 @@ export function Analizador(props: PropsAnalizador) {
               onLoadedMetadata={alCargar}
               onSeeked={() => { setTiempo(videoRef.current!.currentTime); redibujar(); }}
               onEnded={() => setReproduciendo(false)}
-              onError={() =>
-                setErrorVideo(
-                  "Este video no se puede abrir en el navegador. Si es de iPhone, graba con Ajustes → Cámara → Formatos → «Más compatible», o pásalo a MP4.",
-                )
-              }
+              onError={(e) => setErrorVideo(mensajeErrorVideo(e.currentTarget))}
             />
             {tamano && (
               <canvas
