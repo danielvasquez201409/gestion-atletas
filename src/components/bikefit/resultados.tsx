@@ -346,7 +346,7 @@ export function TablaNatacion({
   const brazo = (l: LadoNatacion) =>
     [
       l.codo_salida && `antes de salir ${enUnidad(l.codo_salida.promedio, "°")}`,
-      l.entrada && `entrada ${enUnidad(l.entrada.promedio, "%")}${l.cruces ? ` (cruza ${l.cruces}×)` : ""}`,
+      l.entrada && `entrada ${enUnidad(l.entrada.promedio, "°")}${l.cruces ? ` (cruza ${l.cruces}×)` : ""}`,
       l.respiraciones > 0 && `${l.respiraciones} ${l.respiraciones === 1 ? "respiración" : "respiraciones"}`,
     ].filter(Boolean);
   const izq = brazo(resumen.izquierda), der = brazo(resumen.derecha);
@@ -429,8 +429,8 @@ export function TablaNatacion({
       )}
       <p className="text-xs text-muted-foreground">
         Medido sobre puntos marcados por el entrenador en video 2D; con la toma desde fuera del agua, la refracción puede
-        cambiar los ángulos bajo el agua unos grados. Entrada de la mano: 0 % = en línea con su hombro, negativo = hacia el
-        centro, −50 % o menos = cruza el eje del cuerpo.
+        cambiar los ángulos bajo el agua unos grados. Entrada de la mano: ángulo de la línea hombro→mano respecto al eje del
+        cuerpo; positivo = va hacia el eje, negativo = abre hacia afuera.
       </p>
     </div>
   );

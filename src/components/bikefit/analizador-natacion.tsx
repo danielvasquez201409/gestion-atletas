@@ -11,9 +11,10 @@ import { TablaNatacion } from "@/components/bikefit/resultados";
 import { capturarFoto, detectarCuadro, etiqueta, mensajeErrorVideo } from "@/lib/bikefit-video";
 import type { Lado, Vista } from "@/lib/bikefit";
 import {
-  CRUCE_EJE,
   INFO_MARCA,
   TIPOS_MARCA,
+  ejeDe,
+  entradaRespectoEje,
   puntosSugeridos,
   resumirNatacion,
   valorDeMarca,
@@ -37,10 +38,14 @@ type Foto = { blob: Blob; url: string; titulo: string };
 const NOMBRE_LADO: Record<Lado, string> = { izquierda: "Izquierdo", derecha: "Derecho" };
 
 /** Texto del valor de una marca para la lista. */
-function textoValor(m: Marca): string {
+function textoValor(m: Marca, eje: PuntoMarca[] | null = null): string {
+  if (m.tipo === "entrada") {
+    const e = eje ? entradaRespectoEje(m.puntos, eje) : null;
+    if (!e) return eje ? "—" : "falta el eje";
+    return `${Math.abs(e.angulo)}° ${e.angulo >= 0 ? "hacia el eje" : "hacia afuera"}${e.cruza ? " · cruza el eje" : ""}`;
+  }
   const v = valorDeMarca(m);
   if (v === null) return "—";
-  if (m.tipo === "entrada") return `${v} %${v <= CRUCE_EJE ? " (cruza el eje)" : ""}`;
   if (m.tipo === "angulo") return `interno ${v}° · externo ${Math.round((360 - v) * 10) / 10}°`;
   return `${v}°`;
 }
@@ -86,30 +91,45 @@ function dibujarArcos(ctx: CanvasRenderingContext2D, a: PuntoMarca, b: PuntoMarc
 }
 
 /** Dibuja los puntos de una marca con sus líneas y su valor. */
-function dibujarMarca(ctx: CanvasRenderingContext2D, tipo: TipoMarca, puntos: PuntoMarca[], color: string, valor: string | null) {
+function dibujarMarca(ctx: CanvasRenderingContext2D, tipo: TipoMarca, puntos: PuntoMarca[], color: string, valor: string | null, eje: PuntoMarca[] | null = null) {
   const escala = Math.max(1, ctx.canvas.width / 1280);
   ctx.lineCap = "round";
   ctx.lineWidth = 4 * escala;
   ctx.strokeStyle = color;
-  if (tipo === "entrada") {
-    const [propio, otro] = puntos;
-    if (propio && otro) {
-      ctx.beginPath();
-      ctx.moveTo(propio.x, propio.y);
-      ctx.lineTo(otro.x, otro.y);
-      ctx.stroke();
-      // Verticales: por el hombro de esa mano y por el centro del cuerpo.
-      const alto = Math.abs(propio.x - otro.x) * 1.5;
-      ctx.setLineDash([8 * escala, 8 * escala]);
+  if (tipo === "eje" && puntos.length === 2) {
+    // Recta que atraviesa todo el video por los dos puntos.
+    const [p, q] = puntos;
+    const L = Math.hypot(ctx.canvas.width, ctx.canvas.height);
+    const n = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    const ux = (q.x - p.x) / n, uy = (q.y - p.y) / n;
+    ctx.strokeStyle = COLOR.eje;
+    ctx.lineWidth = 3 * escala;
+    ctx.setLineDash([10 * escala, 8 * escala]);
+    ctx.beginPath();
+    ctx.moveTo(p.x - ux * L, p.y - uy * L);
+    ctx.lineTo(p.x + ux * L, p.y + uy * L);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (tipo === "entrada" && puntos.length === 2) {
+    const [h, m] = puntos;
+    ctx.beginPath();
+    ctx.moveTo(h.x, h.y);
+    ctx.lineTo(m.x, m.y);
+    ctx.stroke();
+    // Prolongación punteada hasta donde corta el eje, con un punto en el corte.
+    const e = eje ? entradaRespectoEje(puntos, eje) : null;
+    if (e?.corte) {
+      ctx.setLineDash([4 * escala, 6 * escala]);
       ctx.lineWidth = 2 * escala;
-      for (const [x, c] of [[propio.x, color], [(propio.x + otro.x) / 2, COLOR.eje]] as const) {
-        ctx.strokeStyle = c;
-        ctx.beginPath();
-        ctx.moveTo(x, propio.y - alto * 0.3);
-        ctx.lineTo(x, propio.y + alto);
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(e.corte.x, e.corte.y);
+      ctx.stroke();
       ctx.setLineDash([]);
+      ctx.fillStyle = COLOR.eje;
+      ctx.beginPath();
+      ctx.arc(e.corte.x, e.corte.y, 6 * escala, 0, 2 * Math.PI);
+      ctx.fill();
     }
   } else if (puntos.length > 1) {
     ctx.beginPath();
@@ -131,7 +151,8 @@ function dibujarMarca(ctx: CanvasRenderingContext2D, tipo: TipoMarca, puntos: Pu
     dibujarArcos(ctx, puntos[0], puntos[1], puntos[2], escala);
     return;
   }
-  const ancla = tipo === "entrada" ? puntos[2] : puntos[1];
+  if (tipo === "eje") return;
+  const ancla = puntos[1];
   if (valor && ancla) etiqueta(ctx, valor, ancla.x + 14 * escala, ancla.y + 6 * escala, escala);
 }
 
@@ -169,20 +190,25 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
   const marcasVista = useMemo(() => marcas.filter((m) => INFO_MARCA[m.tipo].vistas.includes(vista)), [marcas, vista]);
   const resumen = useMemo(() => resumirNatacion(marcasVista, rangos), [marcasVista, rangos]);
   const angulosLibres = marcasVista.filter((m) => m.tipo === "angulo");
+  const eje = vista === "frontal" ? ejeDe(marcasVista) : null;
   const completo = info.puntos.length > 0 && borrador.length === info.puntos.length;
 
   const dibujo = useCallback(
     (ctx: CanvasRenderingContext2D, t: number) => {
-      // Marcas guardadas en este mismo cuadro, y el borrador encima.
-      for (const m of marcas) {
-        if (m.puntos.length && Math.abs(m.t - t) < PASO / 2) dibujarMarca(ctx, m.tipo, m.puntos, COLOR.guardada, textoValor(m));
+      // El eje y las entradas de mano se ven en todo el video (para compararlas juntas);
+      // las demás marcas, solo en su cuadro. El borrador va encima.
+      for (const m of marcasVista) {
+        const siempre = m.tipo === "entrada" || (m.tipo === "eje" && m.puntos === eje);
+        if (m.puntos.length && (siempre || (m.tipo !== "eje" && Math.abs(m.t - t) < PASO / 2))) {
+          dibujarMarca(ctx, m.tipo, m.puntos, m.tipo === "eje" ? COLOR.eje : COLOR.guardada, textoValor(m, eje), eje);
+        }
       }
       if (borrador.length) {
         const m: Marca = { tipo, t, lado, puntos: borrador };
-        dibujarMarca(ctx, tipo, borrador, COLOR.borrador, completo ? textoValor(m) : null);
+        dibujarMarca(ctx, tipo, borrador, COLOR.borrador, completo ? textoValor(m, eje) : null, eje);
       }
     },
-    [marcas, borrador, tipo, lado, completo],
+    [marcasVista, borrador, tipo, lado, completo, eje],
   );
 
   const redibujar = useCallback(() => {
@@ -270,13 +296,21 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
   function alPresionar(ev: React.PointerEvent<HTMLCanvasElement>) {
     if (!info.puntos.length || reproduciendo) return;
     const p = puntoDe(ev);
-    const radio = (24 * canvasRef.current!.width) / canvasRef.current!.getBoundingClientRect().width;
-    const cerca = borrador.findIndex((b) => Math.hypot(b.x - p.x, b.y - p.y) < radio);
+    // Mientras falten puntos, cada clic pone el siguiente (aunque caiga cerca de otro, como la
+    // mano junto al hombro). Con todos puestos, un clic cerca de uno lo arrastra.
+    if (borrador.length < info.puntos.length) {
+      setBorrador((b) => [...b, p]);
+      return;
+    }
+    const radio = (20 * canvasRef.current!.width) / canvasRef.current!.getBoundingClientRect().width;
+    let cerca = -1, mejor = radio;
+    borrador.forEach((b, i) => {
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      if (d < mejor) { mejor = d; cerca = i; }
+    });
     if (cerca >= 0) {
       arrastreRef.current = cerca;
       ev.currentTarget.setPointerCapture(ev.pointerId);
-    } else if (borrador.length < info.puntos.length) {
-      setBorrador((b) => [...b, p]);
     } else {
       // Con los puntos completos, un clic lejos empieza una medición nueva.
       setBorrador([p]);
@@ -316,7 +350,8 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
     if (!v || marcas.length >= MAX_MARCAS) return;
     if (info.puntos.length && !completo) return;
     const m: Marca = { tipo, t: Math.round(v.currentTime * 1000) / 1000, lado, puntos: info.puntos.length ? borrador : [] };
-    setMarcas((lista) => [...lista, m].sort((a, b) => a.t - b.t));
+    // Hay un solo eje: el nuevo reemplaza al anterior.
+    setMarcas((lista) => [...lista.filter((x) => tipo !== "eje" || x.tipo !== "eje"), m].sort((a, b) => a.t - b.t));
     setBorrador([]);
     setAviso(null);
   }
@@ -370,7 +405,7 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
           valor={vista}
           alCambiar={(v) => {
             setVista(v);
-            cambiarTipo(v === "lateral" ? "angulo" : "entrada");
+            cambiarTipo(v === "lateral" ? "angulo" : "eje");
           }}
           opciones={[{ valor: "lateral", etiqueta: "Lateral (desde el borde)" }, { valor: "frontal", etiqueta: "Frontal" }]}
         />
@@ -455,7 +490,7 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
               <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
                 <div className="flex flex-wrap gap-6">
                   <Opciones nombre="Qué marcar" valor={tipo} alCambiar={cambiarTipo} opciones={tiposVista.map((t) => ({ valor: t, etiqueta: INFO_MARCA[t].nombre }))} />
-                  {tipo !== "angulo" && (
+                  {tipo !== "angulo" && tipo !== "eje" && (
                     <Opciones
                       nombre={tipo === "respiracion" ? "Lado al que respira" : "Brazo"}
                       valor={lado}
@@ -471,11 +506,14 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
                       ? "Arrastra un punto si no quedó bien. Puedes agregarla a la lista o tomar una foto."
                       : `Pausa en el cuadro y haz clic en: ${info.puntos[borrador.length]}.`)}
                 </p>
+                {tipo === "entrada" && !eje && (
+                  <p className="text-sm text-amber-700 dark:text-amber-400">Primero marca el «Eje del cuerpo»: la entrada se mide respecto a él.</p>
+                )}
                 {aviso && <p className="text-sm text-amber-700 dark:text-amber-400">{aviso}</p>}
                 <div className="flex flex-wrap gap-2">
                   {info.puntos.length > 0 && (
                     <>
-                      {tipo !== "angulo" && (
+                      {tipo !== "angulo" && tipo !== "eje" && (
                         <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={sugerir} disabled={sugiriendo || reproduciendo}>
                           <Sparkles aria-hidden />
                           {sugiriendo ? "Buscando…" : "Sugerir puntos"}
@@ -525,8 +563,8 @@ export function AnalizadorNatacion({ atletaId, nombre, hoy, rangos }: { atletaId
                             </button>
                           </td>
                           <td className="py-1.5 pr-3">{INFO_MARCA[m.tipo].nombre}</td>
-                          <td className="py-1.5 pr-3">{m.tipo === "angulo" ? "—" : NOMBRE_LADO[m.lado]}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{m.puntos.length ? textoValor(m) : "—"}</td>
+                          <td className="py-1.5 pr-3">{m.tipo === "angulo" || m.tipo === "eje" ? "—" : NOMBRE_LADO[m.lado]}</td>
+                          <td className="py-1.5 pr-3 tabular-nums">{m.puntos.length && m.tipo !== "eje" ? textoValor(m, eje) : "—"}</td>
                           <td className="py-1.5 text-right">
                             <Button
                               type="button"

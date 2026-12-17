@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   RANGOS_NATACION_INICIALES,
+  entradaRespectoEje,
   brazadasPorRespiracion,
   frecuenciaDe,
   resumirNatacion,
@@ -24,13 +25,19 @@ describe("valor de cada marca", () => {
     expect(valorDeMarca(marca({ tipo: "cuerpo", puntos: [{ x: 100, y: 0 }, { x: 0, y: 10 }] }))).toBeCloseTo(5.7, 1);
   });
 
-  it("entrada: % del ancho de hombros respecto al hombro de esa mano", () => {
-    // Hombros en x=400 (propio) y x=600 (otro): afuera es hacia x menores.
-    const e = (x: number) => valorDeMarca(marca({ tipo: "entrada", puntos: [{ x: 400, y: 0 }, { x: 600, y: 0 }, { x, y: 50 }] }));
-    expect(e(400)).toBe(0);
-    expect(e(360)).toBe(20); // afuera
-    expect(e(460)).toBe(-30); // hacia el centro
-    expect(e(520)).toBe(-60); // cruzó el eje (centro en x=500)
+  it("entrada: ángulo de hombro→mano respecto al eje y si lo cruza", () => {
+    const eje = [{ x: 500, y: 0 }, { x: 500, y: 400 }];
+    const e = (x: number) => entradaRespectoEje([{ x: 400, y: 100 }, { x, y: 0 }], eje)!;
+    expect(e(400)).toMatchObject({ angulo: 0, cruza: false });
+    expect(e(450).angulo).toBeCloseTo(26.6, 1); // hacia el eje
+    expect(e(350).angulo).toBeCloseTo(-26.6, 1); // abre hacia afuera
+    const cruce = e(550);
+    expect(cruce).toMatchObject({ angulo: 56.3, cruza: true }); // atan(150 / 100)
+    expect(cruce.corte!.x).toBeCloseTo(500, 5);
+    expect(cruce.corte!.y).toBeCloseTo(33.3, 1);
+    // Sin eje no hay valor.
+    expect(valorDeMarca(marca({ tipo: "entrada", puntos: [{ x: 400, y: 100 }, { x: 450, y: 0 }] }))).toBeNull();
+    expect(valorDeMarca(marca({ tipo: "entrada", puntos: [{ x: 400, y: 100 }, { x: 450, y: 0 }] }), eje)).toBeCloseTo(26.6, 1);
   });
 
   it("sin todos los puntos no hay valor", () => {
@@ -64,7 +71,8 @@ describe("resumen", () => {
   const marcas: Marca[] = [
     marca({ tipo: "salida", lado: "derecha", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }),
     marca({ tipo: "salida", lado: "izquierda", puntos: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 100 }] }),
-    marca({ tipo: "entrada", lado: "izquierda", puntos: [{ x: 400, y: 0 }, { x: 600, y: 0 }, { x: 520, y: 50 }] }),
+    marca({ tipo: "eje", puntos: [{ x: 500, y: 0 }, { x: 500, y: 400 }] }),
+    marca({ tipo: "entrada", lado: "izquierda", puntos: [{ x: 400, y: 100 }, { x: 550, y: 0 }] }),
     marca({ tipo: "respiracion", t: 1, lado: "derecha" }),
     marca({ tipo: "brazada", t: 0 }),
     marca({ tipo: "brazada", t: 1 }),

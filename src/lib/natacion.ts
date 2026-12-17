@@ -9,7 +9,7 @@ import { PUNTOS, angulo, resultado, type Lado, type Punto, type Rango, type Resu
 // Marcas
 // ---------------------------------------------------------------------------
 
-export const TIPOS_MARCA = ["angulo", "salida", "cabeza", "cuerpo", "entrada", "brazada", "respiracion"] as const;
+export const TIPOS_MARCA = ["angulo", "salida", "cabeza", "cuerpo", "eje", "entrada", "brazada", "respiracion"] as const;
 export type TipoMarca = (typeof TIPOS_MARCA)[number];
 
 /** Qué se marca en cada tipo: nombre, ayuda y los puntos a ubicar en orden (vacío = solo el momento). */
@@ -38,10 +38,16 @@ export const INFO_MARCA: Record<TipoMarca, { nombre: string; ayuda: string; punt
     puntos: ["Hombro", "Cadera"],
     vistas: ["lateral"],
   },
+  eje: {
+    nombre: "Eje del cuerpo",
+    ayuda: "Línea que atraviesa todo el cuerpo: un punto arriba (cabeza) y otro abajo (entre las piernas). Queda dibujada en todo el video; si marcas otra, reemplaza a la anterior.",
+    puntos: ["Arriba", "Abajo"],
+    vistas: ["frontal"],
+  },
   entrada: {
     nombre: "Entrada de la mano",
-    ayuda: "En el cuadro en que la mano entra al agua: hombro de esa mano, el otro hombro y la mano.",
-    puntos: ["Hombro de esa mano", "Otro hombro", "Mano"],
+    ayuda: "En el cuadro en que la mano entra al agua: hombro y mano. Se mide el ángulo de esa línea respecto al eje del cuerpo.",
+    puntos: ["Hombro", "Mano"],
     vistas: ["frontal"],
   },
   brazada: {
@@ -60,7 +66,7 @@ export const INFO_MARCA: Record<TipoMarca, { nombre: string; ayuda: string; punt
 
 /** Índices de MediaPipe para sugerir los puntos de cada marca (oreja: 7 izquierda, 8 derecha). */
 export function puntosSugeridos(tipo: TipoMarca, lado: Lado): number[] {
-  const i = PUNTOS[lado], otro = PUNTOS[lado === "izquierda" ? "derecha" : "izquierda"];
+  const i = PUNTOS[lado];
   switch (tipo) {
     case "angulo":
     case "salida":
@@ -70,7 +76,7 @@ export function puntosSugeridos(tipo: TipoMarca, lado: Lado): number[] {
     case "cuerpo":
       return [i.hombro, i.cadera];
     case "entrada":
-      return [i.hombro, otro.hombro, i.muneca];
+      return [i.hombro, i.muneca];
     default:
       return [];
   }
@@ -82,13 +88,45 @@ export type Marca = { tipo: TipoMarca; t: number; lado: Lado; puntos: PuntoMarca
 const deg = (r: number) => (r * 180) / Math.PI;
 const comoPunto = (p: PuntoMarca): Punto => ({ ...p, visible: 1 });
 
+export type EntradaEje = {
+  /** Ángulo entre la línea hombro→mano y el eje: positivo = va hacia el eje, negativo = abre hacia afuera. */
+  angulo: number;
+  /** La mano quedó del otro lado del eje. */
+  cruza: boolean;
+  /** Donde la línea hombro→mano (prolongada hacia la mano) corta el eje, si lo corta. */
+  corte: PuntoMarca | null;
+};
+
+/** Entrada de la mano respecto al eje del cuerpo (los dos con sus 2 puntos). */
+export function entradaRespectoEje(entrada: PuntoMarca[], eje: PuntoMarca[]): EntradaEje | null {
+  if (entrada.length !== 2 || eje.length !== 2) return null;
+  const [a, b] = eje, [h, m] = entrada;
+  const largoEje = Math.hypot(b.x - a.x, b.y - a.y), largoMano = Math.hypot(m.x - h.x, m.y - h.y);
+  if (largoEje < 1 || largoMano < 1) return null;
+  const u = { x: (b.x - a.x) / largoEje, y: (b.y - a.y) / largoEje };
+  const v = { x: (m.x - h.x) / largoMano, y: (m.y - h.y) / largoMano };
+  // Distancia con signo de cada punto al eje.
+  const d = (p: PuntoMarca) => u.x * (p.y - a.y) - u.y * (p.x - a.x);
+  const dh = d(h), dm = d(m);
+  const abierto = deg(Math.acos(Math.min(1, Math.abs(u.x * v.x + u.y * v.y))));
+  const cruza = dh !== 0 && Math.sign(dm) !== Math.sign(dh) && dm !== 0;
+  const haciaEje = cruza || Math.abs(dm) < Math.abs(dh);
+  const t = dh !== dm ? dh / (dh - dm) : -1;
+  return {
+    angulo: (Math.round(abierto * 10) / 10) * (haciaEje ? 1 : -1) + 0,
+    cruza,
+    corte: t > 0 ? { x: h.x + t * (m.x - h.x), y: h.y + t * (m.y - h.y) } : null,
+  };
+}
+
+/** El eje del cuerpo vigente: el último marcado. */
+export const ejeDe = (marcas: Marca[]) => marcas.filter((m) => m.tipo === "eje" && m.puntos.length === 2).at(-1)?.puntos ?? null;
+
 /**
  * Valor de una marca con puntos: ángulo de codo o de cabeza (°), inclinación del cuerpo (°,
- * positiva = cadera más baja) o, en la entrada, dónde cae la mano respecto a su hombro en % del
- * ancho de hombros (0 = en línea con el hombro, positivo = hacia afuera, negativo = hacia el
- * centro, −50 o menos = cruza el eje del cuerpo).
+ * positiva = cadera más baja) o, en la entrada, el ángulo respecto al eje del cuerpo (necesita el eje).
  */
-export function valorDeMarca(m: Marca): number | null {
+export function valorDeMarca(m: Marca, eje: PuntoMarca[] | null = null): number | null {
   const p = m.puntos;
   if (p.length !== INFO_MARCA[m.tipo].puntos.length || !p.length) return null;
   switch (m.tipo) {
@@ -101,13 +139,8 @@ export function valorDeMarca(m: Marca): number | null {
       if (Math.abs(c.x - h.x) < 1) return null;
       return Math.round(deg(Math.atan2(c.y - h.y, Math.abs(c.x - h.x))) * 10) / 10;
     }
-    case "entrada": {
-      const [propio, otro, mano] = p;
-      const ancho = Math.abs(propio.x - otro.x);
-      if (ancho < 1) return null;
-      const afuera = Math.sign(propio.x - otro.x);
-      return Math.round((100 * afuera * (mano.x - propio.x)) / ancho) + 0; // + 0 evita el -0
-    }
+    case "entrada":
+      return eje ? (entradaRespectoEje(p, eje)?.angulo ?? null) : null;
     default:
       return null;
   }
@@ -124,7 +157,7 @@ export const INFO_METRICA_NATACION: Record<MetricaNatacion, { nombre: string; un
   codo_salida: { nombre: "Codo antes de salir", unidad: "°", ayuda: "Extensión del codo justo antes de que la mano salga del agua. 180° = brazo estirado." },
   cabeza: { nombre: "Cabeza", unidad: "°", ayuda: "Ángulo oreja–hombro–cadera. 180° = alineada; menos = levantada." },
   cuerpo: { nombre: "Inclinación del cuerpo", unidad: "°", ayuda: "Cuánto más abajo va la cadera que el hombro." },
-  entrada: { nombre: "Entrada de la mano", unidad: "%", ayuda: "Respecto al hombro, en % del ancho de hombros: 0 = en línea, negativo = hacia el centro." },
+  entrada: { nombre: "Entrada de la mano", unidad: "°", ayuda: "Ángulo de la línea hombro→mano respecto al eje del cuerpo: positivo = va hacia el eje, negativo = abre hacia afuera." },
   frecuencia: { nombre: "Frecuencia de brazada", unidad: "brazadas/min", ayuda: "Contando las dos manos." },
   respiracion: { nombre: "Brazadas por respiración", unidad: "", ayuda: "Cada cuántas brazadas respira, en promedio." },
 };
@@ -136,13 +169,11 @@ export const RANGOS_NATACION_INICIALES: RangosNatacion = {
   codo_salida: { min: 150, max: 180 },
   cabeza: null,
   cuerpo: { min: 0, max: 8 },
-  entrada: { min: -20, max: 20 },
+  entrada: { min: -5, max: 15 },
   frecuencia: null,
   respiracion: null,
 };
 
-/** Desde este valor (% del ancho de hombros hacia el centro) la mano cruza el eje del cuerpo. */
-export const CRUCE_EJE = -50;
 
 /** Medidas de un lado (brazo) del atleta. */
 export type LadoNatacion = Partial<Record<"codo_salida" | "entrada", ResultadoMetrica>> & { cruces: number; respiraciones: number };
@@ -191,13 +222,14 @@ export function resumirNatacion(marcas: Marca[], rangos: RangosNatacion): Resume
     izquierda: { cruces: 0, respiraciones: 0 },
     derecha: { cruces: 0, respiraciones: 0 },
   };
+  const eje = ejeDe(marcas);
   for (const m of marcas) {
     const metrica = METRICA_DE[m.tipo];
-    const v = valorDeMarca(m);
+    const v = valorDeMarca(m, eje);
     if (!metrica || v === null) continue;
     (valores[metrica] ??= []).push(v);
     if (m.tipo in POR_LADO) (lados[m.lado][m.tipo as keyof typeof POR_LADO] ??= []).push(v);
-    if (m.tipo === "entrada" && v <= CRUCE_EJE) resumen[m.lado].cruces++;
+    if (m.tipo === "entrada" && eje && entradaRespectoEje(m.puntos, eje)?.cruza) resumen[m.lado].cruces++;
   }
   for (const m of Object.keys(valores) as MetricaNatacion[]) {
     const r = resultado(valores[m]!, rangos[m]);
