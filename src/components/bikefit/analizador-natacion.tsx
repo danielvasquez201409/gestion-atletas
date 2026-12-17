@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ErrorFormulario } from "@/components/formulario/campos";
 import { Opciones } from "@/components/bikefit/analizador";
 import { TablaNatacion } from "@/components/bikefit/resultados";
-import { capturarFoto, detectarCuadro, etiqueta, mensajeErrorVideo } from "@/lib/bikefit-video";
+import { capturarFoto, detectarCuadro, dibujarArcos, etiqueta, mensajeErrorVideo } from "@/lib/bikefit-video";
 import type { Lado, Vista } from "@/lib/bikefit";
 import {
   INFO_MARCA,
@@ -48,46 +48,6 @@ function textoValor(m: Marca, eje: PuntoMarca[] | null = null): string {
   if (v === null) return "—";
   if (m.tipo === "angulo") return `interno ${v}° · externo ${Math.round((360 - v) * 10) / 10}°`;
   return `${v}°`;
-}
-
-/**
- * Arcos del ángulo en el vértice b: el interno (entre los dos segmentos, el menor) lleno y el
- * externo (el resto de la vuelta) punteado, cada uno con su valor.
- */
-function dibujarArcos(ctx: CanvasRenderingContext2D, a: PuntoMarca, b: PuntoMarca, c: PuntoMarca, escala: number) {
-  const aa = Math.atan2(a.y - b.y, a.x - b.x), ac = Math.atan2(c.y - b.y, c.x - b.x);
-  let dif = ac - aa;
-  while (dif <= -Math.PI) dif += 2 * Math.PI;
-  while (dif > Math.PI) dif -= 2 * Math.PI;
-  const interno = Math.abs(dif);
-  const radio = Math.max(18 * escala, Math.min(Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(c.x - b.x, c.y - b.y)) * 0.35);
-  const antihorario = dif < 0;
-  // Interno: de a hacia c por el camino corto.
-  ctx.fillStyle = "rgba(250,204,21,0.25)";
-  ctx.strokeStyle = "#facc15";
-  ctx.lineWidth = 3 * escala;
-  ctx.beginPath();
-  ctx.moveTo(b.x, b.y);
-  ctx.arc(b.x, b.y, radio, aa, ac, antihorario);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, radio, aa, ac, antihorario);
-  ctx.stroke();
-  // Externo: el camino largo, punteado y un poco más afuera.
-  ctx.strokeStyle = "#f472b6";
-  ctx.lineWidth = 2 * escala;
-  ctx.setLineDash([6 * escala, 6 * escala]);
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, radio * 1.25, aa, ac, !antihorario);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  // Etiquetas sobre la bisectriz de cada arco.
-  const medio = aa + dif / 2;
-  const gi = Math.round((interno * 180) / Math.PI * 10) / 10;
-  const r1 = radio + 22 * escala, r2 = radio * 1.25 + 26 * escala;
-  etiqueta(ctx, `${gi}°`, b.x + Math.cos(medio) * r1 - 18 * escala, b.y + Math.sin(medio) * r1, escala);
-  etiqueta(ctx, `${Math.round((360 - gi) * 10) / 10}°`, b.x - Math.cos(medio) * r2 - 22 * escala, b.y - Math.sin(medio) * r2, escala);
 }
 
 /** Dibuja los puntos de una marca con sus líneas y su valor. */

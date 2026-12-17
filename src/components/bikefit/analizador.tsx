@@ -600,7 +600,7 @@ export function Analizador(props: PropsAnalizador) {
                     )}
                     {modo === "medir" && (
                       <>
-                        <Ruler className="inline size-3.5" aria-hidden /> Haz 3 clics: el segundo es el vértice del ángulo.
+                        <Ruler className="inline size-3.5" aria-hidden /> Haz 3 clics: el segundo es el vértice. Muestra el ángulo interno (amarillo) y el externo (rosado).
                       </>
                     )}
                     {modo === "ver" && "Avanza cuadro por cuadro con las flechas. Los puntos rojos son de baja confianza."}

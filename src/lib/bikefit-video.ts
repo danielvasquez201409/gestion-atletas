@@ -143,6 +143,54 @@ export function etiqueta(ctx: CanvasRenderingContext2D, texto: string, x: number
 }
 
 /**
+ * Arcos del ángulo en el vértice b: el interno (entre los dos segmentos, el menor) lleno y el
+ * externo (el resto de la vuelta) punteado, cada uno con su valor.
+ */
+export function dibujarArcos(
+  ctx: CanvasRenderingContext2D,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number },
+  escala: number,
+  decimales: 0 | 1 = 1,
+) {
+  const aa = Math.atan2(a.y - b.y, a.x - b.x), ac = Math.atan2(c.y - b.y, c.x - b.x);
+  let dif = ac - aa;
+  while (dif <= -Math.PI) dif += 2 * Math.PI;
+  while (dif > Math.PI) dif -= 2 * Math.PI;
+  const interno = Math.abs(dif);
+  const radio = Math.max(18 * escala, Math.min(Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(c.x - b.x, c.y - b.y)) * 0.35);
+  const antihorario = dif < 0;
+  // Interno: de a hacia c por el camino corto.
+  ctx.fillStyle = "rgba(250,204,21,0.25)";
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 3 * escala;
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y);
+  ctx.arc(b.x, b.y, radio, aa, ac, antihorario);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, radio, aa, ac, antihorario);
+  ctx.stroke();
+  // Externo: el camino largo, punteado y un poco más afuera.
+  ctx.strokeStyle = "#f472b6";
+  ctx.lineWidth = 2 * escala;
+  ctx.setLineDash([6 * escala, 6 * escala]);
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, radio * 1.25, aa, ac, !antihorario);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Etiquetas sobre la bisectriz de cada arco.
+  const medio = aa + dif / 2;
+  const f = 10 ** decimales;
+  const gi = Math.round(((interno * 180) / Math.PI) * f) / f;
+  const r1 = radio + 22 * escala, r2 = radio * 1.25 + 26 * escala;
+  etiqueta(ctx, `${gi}°`, b.x + Math.cos(medio) * r1 - 18 * escala, b.y + Math.sin(medio) * r1, escala);
+  etiqueta(ctx, `${Math.round((360 - gi) * f) / f}°`, b.x - Math.cos(medio) * r2 - 22 * escala, b.y - Math.sin(medio) * r2, escala);
+}
+
+/**
  * Dibuja sobre el contexto (del tamaño del video) el esqueleto del cuadro, los ángulos,
  * el recorrido de las rodillas (frontal) y la medición manual.
  */
@@ -209,7 +257,9 @@ export function dibujar(
       ctx.lineTo(p("rodilla").x, p("tobillo").y);
       ctx.stroke();
       ctx.setLineDash([]);
-      etiqueta(ctx, `${Math.round(180 - angulo(p("cadera"), p("rodilla"), p("tobillo")))}°`, p("rodilla").x + d, p("rodilla").y, escala);
+      // Rodilla y cadera: ángulo interno (lleno) y externo (punteado). La flexión de la tabla es 180° − interno.
+      dibujarArcos(ctx, p("cadera"), p("rodilla"), p("tobillo"), escala, 0);
+      dibujarArcos(ctx, p("hombro"), p("cadera"), p("rodilla"), escala, 0);
       etiqueta(ctx, `codo ${Math.round(angulo(p("hombro"), p("codo"), p("muneca")))}°`, p("codo").x + d, p("codo").y, escala);
       const tibia = (Math.atan2(Math.abs(p("tobillo").x - p("rodilla").x), p("tobillo").y - p("rodilla").y) * 180) / Math.PI;
       etiqueta(ctx, `tibia ${Math.round(tibia)}°`, p("tobillo").x + d, p("tobillo").y - 3 * d, escala);
@@ -277,7 +327,7 @@ export function dibujar(
     }
     if (medicion.length === 3) {
       const [a, b, c] = medicion;
-      etiqueta(ctx, `${Math.round(angulo(a, b, c) * 10) / 10}°`, b.x + 14 * escala, b.y - 14 * escala, escala);
+      dibujarArcos(ctx, a, b, c, escala, 1);
     }
   }
 }

@@ -255,6 +255,8 @@ export function TablaTroteLateral({
       <p className="text-xs text-muted-foreground">
         Video en 2D: los ángulos pueden variar 3–6°. El contacto se detecta cuando el pie llega a la línea del piso; con
         menos de 120 cuadros por segundo, el tiempo de contacto es aproximado. El tronco revísalo con «Medir ángulo».
+        En el video, la rodilla y la cadera muestran el ángulo interno (amarillo) y el externo (rosado, 360° − interno); la
+        rodilla de esta tabla es la flexión: 180° − ángulo interno.
       </p>
     </div>
   );
