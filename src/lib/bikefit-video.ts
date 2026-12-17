@@ -116,7 +116,7 @@ export function cuadroMasCercano(cuadros: Cuadro[], t: number): number {
 
 export type Medicion = Punto[];
 
-const COLOR = { linea: "#22d3ee", punto: "#f8fafc", texto: "#fde047", frontal: "#f472b6", medida: "#a3e635" };
+const COLOR = { linea: "#22d3ee", punto: "#f8fafc", texto: "#fde047", frontal: "#f472b6", medida: "#a3e635", talon: "#fb923c" };
 
 export type Deporte = "bici" | "trote";
 
@@ -192,15 +192,17 @@ export function dibujarArcos(
 
 /**
  * Dibuja sobre el contexto (del tamaño del video) el esqueleto del cuadro, los ángulos,
- * el recorrido de las rodillas (frontal) y la medición manual.
+ * el recorrido de las rodillas (frontal), la trayectoria del talón (trote lateral) y la medición manual.
  */
 export function dibujar(
   ctx: CanvasRenderingContext2D,
-  { cuadro, vista, lado, recorrido, medicion, deporte = "bici" }: {
+  { cuadro, vista, lado, recorrido, talon, medicion, deporte = "bici" }: {
     cuadro: Cuadro | null;
     vista: Vista;
     lado: Lado;
     recorrido?: Cuadro[];
+    /** Cuadros de la trayectoria del talón (la última zancada hasta el cuadro actual), en orden. */
+    talon?: Cuadro[];
     medicion?: Medicion;
     deporte?: Deporte;
   },
@@ -225,6 +227,23 @@ export function dibujar(
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  // Trayectoria del talón: más tenue al principio, más fuerte cerca del cuadro actual.
+  if (talon && talon.length > 1) {
+    const k = PUNTOS[lado].talon;
+    ctx.strokeStyle = COLOR.talon;
+    ctx.lineWidth = 3 * escala;
+    for (let j = 1; j < talon.length; j++) {
+      const p = talon[j - 1].puntos?.[k], q = talon[j].puntos?.[k];
+      if (!p || !q || p.visible < 0.5 || q.visible < 0.5) continue;
+      ctx.globalAlpha = 0.2 + (0.8 * j) / (talon.length - 1);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   const pts = cuadro?.puntos;

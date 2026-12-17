@@ -169,6 +169,7 @@ export function Analizador(props: PropsAnalizador) {
   const [velocidad, setVelocidad] = useState(0.5);
   const [modo, setModo] = useState<Modo>("ver");
   const [medicion, setMedicion] = useState<Medicion>([]);
+  const [verTalon, setVerTalon] = useState(true);
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [notas, setNotas] = useState("");
   const [fecha, setFecha] = useState(hoy);
@@ -197,6 +198,11 @@ export function Analizador(props: PropsAnalizador) {
   }, [analizado, version, vista, modalidad, props.deporte, props.rangos, lado]); // eslint-disable-line react-hooks/exhaustive-deps
   const momentos = momentosDe(resumen);
 
+  // Trayectoria del talón (trote lateral): la última zancada (dos pasos) hasta el cuadro actual.
+  const conTalon = deporte === "trote" && vista === "lateral" && analizado && verTalon;
+  const cadencia = resumen?.tipo === "trote-lateral" ? resumen.datos.metricas.cadencia?.promedio : undefined;
+  const zancada = cadencia ? 120 / cadencia : 0.7;
+
   const opcionesDibujo = useCallback(
     (t: number) => {
       const lista = cuadrosRef.current;
@@ -207,10 +213,11 @@ export function Analizador(props: PropsAnalizador) {
         lado,
         deporte,
         recorrido: vista === "frontal" && analizado ? lista : undefined,
+        talon: conTalon && i >= 0 ? lista.filter((c) => c.t <= t + 1e-6 && c.t >= t - zancada) : undefined,
         medicion,
       };
     },
-    [analizado, vista, lado, medicion, deporte, FPS],
+    [analizado, vista, lado, medicion, deporte, FPS, conTalon, zancada],
   );
 
   const redibujar = useCallback(() => {
@@ -613,6 +620,11 @@ export function Analizador(props: PropsAnalizador) {
                       <Camera aria-hidden />
                       Tomar foto ({fotos.length}/3)
                     </Button>
+                    {deporte === "trote" && vista === "lateral" && (
+                      <Button type="button" variant={verTalon ? "secondary" : "outline"} size="sm" aria-pressed={verTalon} onClick={() => setVerTalon((v) => !v)}>
+                        Trayectoria del talón
+                      </Button>
+                    )}
                     {medicion.length > 0 && (
                       <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={() => setMedicion([])}>
                         <X aria-hidden /> Borrar medición
