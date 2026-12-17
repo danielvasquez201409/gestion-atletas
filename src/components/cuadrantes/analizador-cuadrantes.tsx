@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Campo, ErrorFormulario, Selector } from "@/components/formulario/campos";
 import { leerFit } from "@/lib/fit";
+import { bytesDeFit } from "@/lib/archivo-fit";
 import {
   AVISO_RAMPA,
   CUADRANTES,
@@ -136,8 +137,10 @@ export function AnalizadorCuadrantes({ atletaId, nombre, bielaMm, referencias }:
     setArchivo(f.name);
     setLeyendo(true);
     try {
-      if (!/\.fit$/i.test(f.name)) throw new Error("Elige un archivo .fit (se exporta desde Garmin Connect, Strava, Wahoo o TrainingPeaks).");
-      const actividad = leerFit(await f.arrayBuffer());
+      if (!/\.(fit|fit\.gz|gz|zip)$/i.test(f.name)) {
+        throw new Error("Elige un archivo .fit, .fit.gz o .zip (se exporta desde Garmin Connect, Strava, Wahoo o TrainingPeaks).");
+      }
+      const actividad = leerFit(await bytesDeFit(f));
       const s = porSegundo(actividad.muestras);
       const falta = faltantes(s);
       if (falta.length) {
@@ -269,8 +272,8 @@ export function AnalizadorCuadrantes({ atletaId, nombre, bielaMm, referencias }:
       {/* 1. Archivo y tipo */}
       <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Archivo .fit" htmlFor="archivo-fit" error={errorArchivo ?? undefined} ayuda="Se lee en este equipo: el archivo no se sube ni se guarda.">
-            <Input id="archivo-fit" type="file" accept=".fit" disabled={leyendo || guardando} onChange={(e) => abrirArchivo(e.target.files?.[0])} />
+          <Campo etiqueta="Archivo .fit (también .fit.gz o .zip)" htmlFor="archivo-fit" error={errorArchivo ?? undefined} ayuda="Se lee en este equipo: el archivo no se sube ni se guarda.">
+            <Input id="archivo-fit" type="file" accept=".fit,.gz,.zip" disabled={leyendo || guardando} onChange={(e) => abrirArchivo(e.target.files?.[0])} />
           </Campo>
           <Campo etiqueta="Tipo" htmlFor="tipo-actividad">
             <Selector id="tipo-actividad" value={tipo} opciones={TIPOS} onChange={(e) => cambiarTipoProtocolo(e.target.value as TipoActividad, protocolo)} />

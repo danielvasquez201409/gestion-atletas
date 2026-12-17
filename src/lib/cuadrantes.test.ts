@@ -20,6 +20,8 @@ import {
   type Segundo,
 } from "./cuadrantes";
 import { leerFit } from "./fit";
+import { bytesDeFit } from "./archivo-fit";
+import { crc32, deflateRawSync, gzipSync } from "node:zlib";
 
 const serie = (valores: [number | null, number | null][]): Segundo[] => valores.map(([potencia, cadencia]) => ({ potencia, cadencia }));
 const repetir = (n: number, p: number | null, c: number | null) => Array.from({ length: n }, () => [p, c] as [number | null, number | null]);
@@ -164,5 +166,81 @@ describe("rampa, comparación y referencias", () => {
     expect(leerDuracion("1:02:05")).toBe(3725);
     expect(leerDuracion("10:05")).toBe(605);
     expect(leerDuracion("abc")).toBeNull();
+  });
+});
+
+/** .zip mínimo (como el de Garmin Connect): archivos guardados (0) o comprimidos (8). */
+function crearZip(archivos: [string, Uint8Array][], metodo: 0 | 8): Uint8Array {
+  const partes: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let desplazamiento = 0;
+  for (const [nombre, datos] of archivos) {
+    const n = new TextEncoder().encode(nombre);
+    const c = metodo === 8 ? new Uint8Array(deflateRawSync(datos)) : datos;
+    const crc = crc32(datos);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(8, metodo, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, c.length, true);
+    local.setUint32(22, datos.length, true);
+    local.setUint16(26, n.length, true);
+    const dir = new DataView(new ArrayBuffer(46));
+    dir.setUint32(0, 0x02014b50, true);
+    dir.setUint16(10, metodo, true);
+    dir.setUint32(16, crc, true);
+    dir.setUint32(20, c.length, true);
+    dir.setUint32(24, datos.length, true);
+    dir.setUint16(28, n.length, true);
+    dir.setUint32(42, desplazamiento, true);
+    partes.push(new Uint8Array(local.buffer), n, c);
+    central.push(new Uint8Array(dir.buffer), n);
+    desplazamiento += 30 + n.length + c.length;
+  }
+  const tamCentral = central.reduce((a, p) => a + p.length, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true);
+  fin.setUint16(8, archivos.length, true);
+  fin.setUint16(10, archivos.length, true);
+  fin.setUint32(12, tamCentral, true);
+  fin.setUint32(16, desplazamiento, true);
+  const todo = [...partes, ...central, new Uint8Array(fin.buffer)];
+  const r = new Uint8Array(todo.reduce((a, p) => a + p.length, 0));
+  let o = 0;
+  for (const p of todo) {
+    r.set(p, o);
+    o += p.length;
+  }
+  return r;
+}
+const texto = (t: string) => new TextEncoder().encode(t);
+
+describe("archivos comprimidos", () => {
+  const fitDePrueba = () => {
+    const e = new Encoder();
+    const inicio = new Date("2026-12-10T12:00:00Z");
+    const mesg = (o: object) => o as never;
+    e.onMesg(Profile.MesgNum.FILE_ID, mesg({ manufacturer: "development", product: 1, timeCreated: inicio, type: "activity" }));
+    for (let i = 0; i < 3; i++) e.onMesg(Profile.MesgNum.RECORD, mesg({ timestamp: new Date(inicio.getTime() + i * 1000), power: 210, cadence: 88 }));
+    return e.close();
+  };
+
+  it("lee un .fit.gz", async () => {
+    const gz = new Uint8Array(gzipSync(fitDePrueba()));
+    const a = leerFit(await bytesDeFit(new Blob([gz as BlobPart])));
+    expect(a.muestras).toHaveLength(3);
+  });
+
+  it("lee el .fit de un .zip (comprimido o guardado sin comprimir)", async () => {
+    for (const metodo of [0, 8] as const) {
+      const zip = crearZip([["leeme.txt", texto("hola")], ["actividad_123.fit", fitDePrueba()]], metodo);
+      const a = leerFit(await bytesDeFit(new Blob([zip as BlobPart])));
+      expect(a.muestras[2]).toEqual({ t: 2, potencia: 210, cadencia: 88 });
+    }
+  });
+
+  it("avisa si el .zip no trae un .fit", async () => {
+    const zip = crearZip([["leeme.txt", texto("hola")]], 8);
+    await expect(bytesDeFit(new Blob([zip as BlobPart]))).rejects.toThrow("ningún archivo .fit");
   });
 });
