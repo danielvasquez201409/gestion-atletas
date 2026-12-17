@@ -91,9 +91,10 @@ export async function borrarAtleta(id: string, nombreEscrito: string) {
   const { data: atleta } = await supabase.from("atleta").select("nombre").eq("id", id).maybeSingle();
   if (!atleta || !nombreCoincide(nombreEscrito, atleta.nombre)) throw new Error("El nombre no coincide.");
   const { data: conFotos } = await supabase.from("test_atleta").select("fotos").eq("atleta_id", id).not("fotos", "is", null);
+  const { data: graficos } = await supabase.from("analisis_cuadrantes").select("imagen").eq("atleta_id", id).not("imagen", "is", null);
   const { error } = await supabase.from("atleta").delete().eq("id", id);
   if (error) throw new Error(ERROR_GUARDAR);
-  await borrarFotos(conFotos?.flatMap((t) => t.fotos ?? []) ?? []);
+  await borrarFotos([...(conFotos?.flatMap((t) => t.fotos ?? []) ?? []), ...(graficos?.flatMap((g) => (g.imagen ? [g.imagen] : [])) ?? [])]);
 }
 
 /** Borra fotos de análisis del espacio "analisis" (si falla, quedan huérfanas pero no se ven en la app). */

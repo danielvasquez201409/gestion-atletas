@@ -36,6 +36,7 @@ export function BorrarAtleta({
     resumen.carreras > 0 && plural(resumen.carreras, "carrera con sus resultados", "carreras con sus resultados"),
     resumen.semanas > 0 && plural(resumen.semanas, "semana del control semanal", "semanas del control semanal"),
     resumen.tests > 0 && plural(resumen.tests, "test", "tests"),
+    resumen.cuadrantes > 0 && plural(resumen.cuadrantes, "análisis por cuadrantes", "análisis por cuadrantes"),
     resumen.medidas > 0 && plural(resumen.medidas, "registro de medidas y umbrales", "registros de medidas y umbrales"),
   ].filter((p): p is string => Boolean(p));
 

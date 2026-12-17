@@ -123,6 +123,8 @@ type TestGuardado = {
   potencia_20: number | null;
   tiempo_5k: number | null;
   resultado: number | null;
+  /** Solo FTP: 20min, rampa o manual (análisis por cuadrantes); vacío en los de 20 min registrados a mano. */
+  protocolo_ftp?: string | null;
 };
 
 /** Resultado de un test para mostrar: "CSS 1:45 /100 m", "FTP 238 W", "22:30 · 4:30 /km". */
@@ -132,6 +134,8 @@ export function resumenTest(t: TestGuardado): string | null {
     return `CSS ${formatearRitmo(t.resultado)} /100 m (400 m ${formatearRitmo(t.tiempo_400)} · 200 m ${formatearRitmo(t.tiempo_200)})`;
   }
   if (t.tipo === "ftp" && t.potencia_20) return `FTP ${Math.round(t.resultado)} W (20 min a ${t.potencia_20} W)`;
+  if (t.tipo === "ftp" && t.protocolo_ftp === "rampa") return `FTP ${Math.round(t.resultado)} W (rampa)`;
+  if (t.tipo === "ftp" && t.protocolo_ftp === "manual") return `FTP ${Math.round(t.resultado)} W (manual)`;
   if (t.tipo === "5k" && t.tiempo_5k) return `${formatearTiempo(t.tiempo_5k)} · ${formatearRitmo(t.resultado)} /km`;
   return null;
 }

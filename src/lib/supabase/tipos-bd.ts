@@ -14,10 +14,109 @@ export type Database = {
   }
   public: {
     Tables: {
+      analisis_cuadrantes: {
+        Row: {
+          atleta_id: string
+          biela_mm: number
+          cadencia_umbral: number
+          creado_en: string
+          esfuerzo_5min: boolean | null
+          fecha: string
+          fin_s: number
+          ftp: number
+          id: string
+          imagen: string | null
+          inicio_s: number
+          notas: string | null
+          potencia_media: number | null
+          protocolo: string | null
+          q1: number
+          q2: number
+          q3: number
+          q4: number
+          referencia_id: string | null
+          segundos_pedaleando: number
+          test_id: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          atleta_id: string
+          biela_mm: number
+          cadencia_umbral: number
+          creado_en?: string
+          esfuerzo_5min?: boolean | null
+          fecha: string
+          fin_s: number
+          ftp: number
+          id?: string
+          imagen?: string | null
+          inicio_s: number
+          notas?: string | null
+          potencia_media?: number | null
+          protocolo?: string | null
+          q1: number
+          q2: number
+          q3: number
+          q4: number
+          referencia_id?: string | null
+          segundos_pedaleando: number
+          test_id?: string | null
+          tipo: string
+        }
+        Update: {
+          atleta_id?: string
+          biela_mm?: number
+          cadencia_umbral?: number
+          creado_en?: string
+          esfuerzo_5min?: boolean | null
+          fecha?: string
+          fin_s?: number
+          ftp?: number
+          id?: string
+          imagen?: string | null
+          inicio_s?: number
+          notas?: string | null
+          potencia_media?: number | null
+          protocolo?: string | null
+          q1?: number
+          q2?: number
+          q3?: number
+          q4?: number
+          referencia_id?: string | null
+          segundos_pedaleando?: number
+          test_id?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analisis_cuadrantes_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analisis_cuadrantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "analisis_cuadrantes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analisis_cuadrantes_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "test_atleta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       atleta: {
         Row: {
           actualizado_en: string
           autorizacion_datos: boolean
+          biela_mm: number | null
           contacto: string | null
           contacto_emergencia_nombre: string | null
           contacto_emergencia_telefono: string | null
@@ -39,6 +138,7 @@ export type Database = {
         Insert: {
           actualizado_en?: string
           autorizacion_datos?: boolean
+          biela_mm?: number | null
           contacto?: string | null
           contacto_emergencia_nombre?: string | null
           contacto_emergencia_telefono?: string | null
@@ -59,6 +159,7 @@ export type Database = {
         Update: {
           actualizado_en?: string
           autorizacion_datos?: boolean
+          biela_mm?: number | null
           contacto?: string | null
           contacto_emergencia_nombre?: string | null
           contacto_emergencia_telefono?: string | null
@@ -636,6 +737,7 @@ export type Database = {
           medida_id: string | null
           notas: string | null
           potencia_20: number | null
+          protocolo_ftp: string | null
           resultado: number | null
           tiempo_200: number | null
           tiempo_400: number | null
@@ -653,6 +755,7 @@ export type Database = {
           medida_id?: string | null
           notas?: string | null
           potencia_20?: number | null
+          protocolo_ftp?: string | null
           resultado?: number | null
           tiempo_200?: number | null
           tiempo_400?: number | null
@@ -669,6 +772,7 @@ export type Database = {
           medida_id?: string | null
           notas?: string | null
           potencia_20?: number | null
+          protocolo_ftp?: string | null
           resultado?: number | null
           tiempo_200?: number | null
           tiempo_400?: number | null

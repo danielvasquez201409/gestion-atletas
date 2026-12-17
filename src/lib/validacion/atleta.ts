@@ -44,6 +44,13 @@ export const esquemaAtleta = z
     contacto_emergencia_telefono: textoOpcional,
     disciplina_principal: textoOpcional,
     nivel: textoOpcional,
+    biela_mm: z
+      .string()
+      .optional()
+      .transform((v) => textoONulo(v))
+      .transform((v) => (v === null ? null : Number(v.replace(",", "."))))
+      .refine((v) => v === null || (Number.isFinite(v) && v >= 140 && v <= 200), "Largo de biela entre 140 y 200 mm (por ejemplo 172.5).")
+      .transform((v) => (v === null ? null : Math.round(v * 10) / 10)),
     fecha_inicio: fechaObligatoria("Indica la fecha de inicio con el entrenador."),
     autorizacion_datos: z
       .string()

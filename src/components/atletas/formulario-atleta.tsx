@@ -96,6 +96,9 @@ export function FormularioAtleta({ accion, atleta, hoy, urlCancelar, valoresInic
           <Campo etiqueta="Nivel" htmlFor="nivel" error={e("nivel")}>
             <Selector id="nivel" name="nivel" opciones={NIVELES} vacio="Sin indicar" defaultValue={v("nivel")} />
           </Campo>
+          <Campo etiqueta="Largo de biela (mm)" htmlFor="biela_mm" error={e("biela_mm")} ayuda="Para el análisis por cuadrantes. Suele venir grabado en la biela: 170, 172,5 o 175.">
+            <Input id="biela_mm" name="biela_mm" inputMode="decimal" placeholder="172,5" defaultValue={v("biela_mm")} aria-invalid={invalido("biela_mm")} />
+          </Campo>
           <Campo
             etiqueta="Fecha de inicio con el entrenador *"
             htmlFor="fecha_inicio"

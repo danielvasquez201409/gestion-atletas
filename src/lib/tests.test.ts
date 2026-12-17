@@ -50,6 +50,8 @@ describe("cálculos", () => {
   it("resumen para mostrar", () => {
     const base = { tiempo_400: null, tiempo_200: null, potencia_20: null, tiempo_5k: null };
     expect(resumenTest({ ...base, tipo: "ftp", potencia_20: 250, resultado: 238 })).toBe("FTP 238 W (20 min a 250 W)");
+    expect(resumenTest({ ...base, tipo: "ftp", resultado: 300, protocolo_ftp: "rampa" })).toBe("FTP 300 W (rampa)");
+    expect(resumenTest({ ...base, tipo: "ftp", resultado: 260, protocolo_ftp: "manual" })).toBe("FTP 260 W (manual)");
     expect(resumenTest({ ...base, tipo: "5k", tiempo_5k: 1350, resultado: 270 })).toBe("22:30 · 4:30 /km");
     expect(resumenTest({ ...base, tipo: "css", tiempo_400: 400, tiempo_200: 190, resultado: 105 })).toBe(
       "CSS 1:45 /100 m (400 m 6:40 · 200 m 3:10)",

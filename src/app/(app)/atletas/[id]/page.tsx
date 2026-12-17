@@ -21,6 +21,8 @@ import { obtenerFicha, resumenParaBorrar, type Ficha, type Medida } from "@/lib/
 import { BorrarAtleta } from "@/components/atletas/borrar-atleta";
 import { SeccionTests } from "@/components/atletas/seccion-tests";
 import { testsDeAtleta } from "@/lib/datos/tests";
+import { analisisCuadrantesDe } from "@/lib/datos/cuadrantes";
+import { SeccionCuadrantes } from "@/components/cuadrantes/seccion-cuadrantes";
 import { cobrosDeAtleta } from "@/lib/datos/cobros";
 import { ControlEstadoAtleta } from "@/components/pagos/controles-pagos";
 import { SeccionPagos } from "@/components/pagos/seccion-pagos";
@@ -67,11 +69,12 @@ async function Contenido({
   searchParams: PageProps<"/atletas/[id]">["searchParams"];
 }) {
   const [{ id }, consulta] = await Promise.all([params, searchParams]);
-  const [ficha, cobros, resumen, tests] = await Promise.all([
+  const [ficha, cobros, resumen, tests, cuadrantes] = await Promise.all([
     obtenerFicha(id),
     cobrosDeAtleta(id),
     resumenParaBorrar(id),
     testsDeAtleta(id),
+    analisisCuadrantesDe(id),
   ]);
   if (!ficha || !cobros) notFound();
   const hoy = hoyEnColombia();
@@ -97,6 +100,7 @@ async function Contenido({
       <MedidasYUmbrales id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <ZonasEntrenamiento id={atleta.id} medidas={ficha.medidas} hoy={hoy} />
       <SeccionTests id={atleta.id} tests={tests} hoy={hoy} />
+      <SeccionCuadrantes id={atleta.id} analisis={cuadrantes} bielaMm={atleta.biela_mm === null ? null : Number(atleta.biela_mm)} />
       <Objetivos id={atleta.id} objetivos={ficha.objetivos} />
       <Carreras id={atleta.id} carreras={ficha.carreras} />
       <HistorialSemanal semanas={ficha.semanas} hoy={hoy} />
@@ -183,6 +187,7 @@ function DatosPersonales({ ficha, hoy }: { ficha: Ficha; hoy: string }) {
           <Dato etiqueta="Sexo" valor={etiquetaDe(SEXOS, a.sexo)} />
           <Dato etiqueta="EPS" valor={a.eps} />
           <Dato etiqueta="Contacto de emergencia" valor={emergencia} />
+          <Dato etiqueta="Largo de biela" valor={a.biela_mm ? `${String(a.biela_mm).replace(".", ",")} mm` : null} />
           <Dato
             etiqueta="Autorización de datos"
             valor={
